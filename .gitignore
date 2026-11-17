@@ -50,3 +50,6 @@ modules/dbclient-plugins/presentation/presentation-swinglabs/target
 /runtime/var/
 /runtime/plugins/
 /runtime/var/application/log
+
+# Maven build output
+target/
