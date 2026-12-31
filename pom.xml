@@ -1,27 +1,58 @@
-<?xml version="1.0" encoding="UTF-8" standalone="no"?><project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
     <groupId>net.thevpc.dbclient</groupId>
-    <artifactId>dbclient</artifactId>
-    <version>0.5.9</version>
+    <artifactId>dbclient-builder</artifactId>
+    <name>dbclient Builder</name>
+    <description>dbclient - modern Nuts Application Framework JDBC client</description>
+    <version>1.2.0.0</version>
     <packaging>pom</packaging>
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <maven.compiler.source>1.8</maven.compiler.source>
-        <maven.compiler.target>1.8</maven.compiler.target>
+        <maven.compiler.source>25</maven.compiler.source>
+        <maven.compiler.target>25</maven.compiler.target>
+        <maven.compiler.release>25</maven.compiler.release>
+        <dbclient.version>1.2.0.0</dbclient.version>
+        <nuts.version>1.2.0</nuts.version>
+        <nuts-swing.version>1.2.0.0</nuts-swing.version>
+        <flatlaf.version>3.7.1</flatlaf.version>
+        <rsyntaxtextarea.version>3.6.2</rsyntaxtextarea.version>
+        <h2.version>2.4.240</h2.version>
+        <junit.version>5.10.0</junit.version>
     </properties>
     <modules>
-        <module>modules/dbclient-root</module>
-        <module>modules/dbclient-core</module>
-        <module>modules/dbclient-plugin-root</module>
-        <module>modules/dbclient-plugins/artset</module>
-        <module>modules/dbclient-plugins/cfgsupport</module>
-        <module>modules/dbclient-plugins/dbdriver</module>
-        <module>modules/dbclient-plugins/dbsupport</module>
-        <module>modules/dbclient-plugins/iconset</module>
-        <module>modules/dbclient-plugins/lang</module>
-        <module>modules/dbclient-plugins/library</module>
-        <module>modules/dbclient-plugins/presentation</module>
-        <module>modules/dbclient-plugins/system</module>
-        <module>modules/dbclient-plugins/tool</module>
+        <module>dbclient-core</module>
+        <module>dbclient-desktop</module>
+        <module>examples/dbclient-plugin-hello</module>
+        <module>examples/dbclient-plugin-excel</module>
     </modules>
+    <build>
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-compiler-plugin</artifactId>
+                    <version>3.16.0</version>
+                    <configuration>
+                        <showDeprecation>true</showDeprecation>
+                        <debug>true</debug>
+                        <source>${maven.compiler.source}</source>
+                        <target>${maven.compiler.target}</target>
+                        <release>${maven.compiler.release}</release>
+                    </configuration>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-jar-plugin</artifactId>
+                    <version>3.4.2</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-surefire-plugin</artifactId>
+                    <version>3.2.5</version>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+    </build>
 </project>
