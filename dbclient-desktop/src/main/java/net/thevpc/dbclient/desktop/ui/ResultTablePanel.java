@@ -1,0 +1,518 @@
+package net.thevpc.dbclient.desktop.ui;
+
+import net.thevpc.dbclient.core.session.JdbcSession;
+import net.thevpc.dbclient.core.session.QueryResultSet;
+import net.thevpc.dbclient.core.session.ResultColumn;
+import net.thevpc.dbclient.desktop.api.DbShell;
+
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JMenuItem;
+import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.JTextArea;
+import javax.swing.JTextField;
+import javax.swing.ListSelectionModel;
+import javax.swing.RowFilter;
+import javax.swing.SwingConstants;
+import javax.swing.border.EmptyBorder;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
+import javax.swing.table.AbstractTableModel;
+import javax.swing.table.DefaultTableCellRenderer;
+import javax.swing.table.TableColumn;
+import javax.swing.table.TableRowSorter;
+import java.awt.BorderLayout;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.Toolkit;
+import java.awt.datatransfer.StringSelection;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.nio.charset.StandardCharsets;
+import java.sql.Timestamp;
+import java.time.temporal.TemporalAccessor;
+import java.util.Arrays;
+import java.util.Base64;
+
+/** Modern, sortable and filterable grid for one {@link QueryResultSet}. */
+public final class ResultTablePanel extends JPanel {
+    private final DbShell shell;
+    private final JdbcSession session;
+    private final QueryResultSet result;
+    private final ResultTableModel model;
+    private final JTable table;
+    private final TableRowSorter<ResultTableModel> sorter;
+    private final JTextField filterField = new JTextField(18);
+    private final JLabel infoLabel = DbUi.mutedLabel("");
+    private final Runnable loadMore;
+
+    public ResultTablePanel(DbShell shell, JdbcSession session, QueryResultSet result) {
+        this(shell, session, result, null);
+    }
+
+    public ResultTablePanel(DbShell shell, JdbcSession session, QueryResultSet result, Runnable loadMore) {
+        this.shell = shell;
+        this.session = session;
+        this.result = result;
+        this.loadMore = loadMore;
+        this.model = new ResultTableModel(result);
+        this.table = new JTable(model);
+        this.sorter = new TableRowSorter<>(model);
+        setLayout(new BorderLayout());
+        setBackground(DbTheme.surface());
+        setOpaque(true);
+
+        JPanel toolbar = new JPanel(new BorderLayout(10, 0));
+        toolbar.setBackground(DbTheme.surface());
+        toolbar.setBorder(new EmptyBorder(6, 8, 6, 8));
+        JPanel left = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        left.setOpaque(false);
+        DbUi.styleField(filterField, "Filter rows…");
+        filterField.setPreferredSize(new Dimension(210, 28));
+        filterField.getDocument().addDocumentListener(new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent e) {
+                applyFilter();
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent e) {
+                applyFilter();
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent e) {
+                applyFilter();
+            }
+        });
+        left.add(new JLabel(DbIcons.of(DbIcons.Kind.SEARCH, 14, DbTheme.textMuted())));
+        left.add(filterField);
+        left.add(infoLabel);
+        toolbar.add(left, BorderLayout.WEST);
+
+        JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
+        right.setOpaque(false);
+        if (result.truncated() && loadMore != null) {
+            right.add(DbUi.smallButton("Load more", DbIcons.Kind.PLUS, "Fetch more rows", loadMore));
+        }
+        right.add(DbUi.smallButton("Copy", DbIcons.Kind.COPY, "Copy selected rows (or all rows)", this::copySelection));
+        right.add(DbUi.smallButton("Export", DbIcons.Kind.EXPORT, "Export selected rows (or all rows)", this::exportSelected));
+        toolbar.add(right, BorderLayout.EAST);
+        add(toolbar, BorderLayout.NORTH);
+
+        table.setRowSorter(sorter);
+        table.setSelectionMode(ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
+        table.setRowHeight(Math.max(24, Math.round(24 * DbTheme.fontScale())));
+        table.setShowVerticalLines(false);
+        table.setShowHorizontalLines(true);
+        table.setGridColor(DbTheme.border());
+        table.setIntercellSpacing(new Dimension(0, 1));
+        table.setFont(DbFonts.mono(Font.PLAIN, 12.5f));
+        table.getTableHeader().setReorderingAllowed(false);
+        table.getTableHeader().setFont(DbFonts.ui(Font.BOLD, 11.5f));
+        table.setFillsViewportHeight(true);
+        table.setDefaultRenderer(Object.class, new CellRenderer());
+        table.getTableHeader().setDefaultRenderer(new HeaderRenderer());
+        for (int i = 0; i < result.columnCount(); i++) {
+            TableColumn col = table.getColumnModel().getColumn(i);
+            ResultColumn rc = result.columns().get(i);
+            col.setHeaderValue(rc.label());
+            col.setPreferredWidth(computeWidth(rc, i));
+            col.setCellRenderer(new CellRenderer());
+        }
+        if (result.columnCount() > 0 && result.columnCount() <= 6) {
+            table.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
+        } else {
+            table.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
+        }
+        table.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                if (e.getClickCount() == 2 && e.getButton() == MouseEvent.BUTTON1) {
+                    int row = table.getSelectedRow();
+                    int col = table.getSelectedColumn();
+                    if (row >= 0 && col >= 0) {
+                        showCell(row, col);
+                    }
+                }
+            }
+
+            @Override
+            public void mousePressed(MouseEvent e) {
+                maybePopup(e);
+            }
+
+            @Override
+            public void mouseReleased(MouseEvent e) {
+                maybePopup(e);
+            }
+        });
+        JScrollPane scroll = new JScrollPane(table);
+        scroll.setBorder(BorderFactory.createEmptyBorder());
+        add(scroll, BorderLayout.CENTER);
+        updateInfo();
+    }
+
+    private int computeWidth(ResultColumn rc, int index) {
+        int w = Math.max(90, rc.label().length() * 8 + 28);
+        int samples = Math.min(result.rowCount(), 40);
+        for (int r = 0; r < samples; r++) {
+            Object v = result.value(r, index);
+            if (v != null) {
+                w = Math.max(w, Math.min(360, valueText(v).length() * 7 + 22));
+            }
+        }
+        return Math.min(420, w);
+    }
+
+    private void applyFilter() {
+        String q = filterField.getText().trim();
+        if (q.isEmpty()) {
+            sorter.setRowFilter(null);
+        } else {
+            String lower = q.toLowerCase(java.util.Locale.ROOT);
+            sorter.setRowFilter(new RowFilter<>() {
+                @Override
+                public boolean include(Entry<? extends ResultTableModel, ? extends Integer> entry) {
+                    int row = entry.getIdentifier();
+                    for (int c = 0; c < model.getColumnCount(); c++) {
+                        Object v = model.getValueAt(row, c);
+                        if (valueText(v).toLowerCase(java.util.Locale.ROOT).contains(lower)) {
+                            return true;
+                        }
+                    }
+                    return false;
+                }
+            });
+        }
+        updateInfo();
+    }
+
+    private void updateInfo() {
+        int shown = table.getRowCount();
+        int total = result.rowCount();
+        String rows = shown == total ? total + " rows" : shown + " of " + total + " rows";
+        String text = rows + "  ·  " + result.columnCount() + " columns  ·  " + DbUi.formatDuration(result.durationMs());
+        if (result.truncated()) {
+            text += "  ·  truncated";
+        }
+        infoLabel.setText(text);
+        infoLabel.setForeground(result.truncated() ? DbTheme.warning() : DbTheme.textMuted());
+    }
+
+    private void maybePopup(MouseEvent e) {
+        if (!e.isPopupTrigger()) {
+            return;
+        }
+        int row = table.rowAtPoint(e.getPoint());
+        if (row >= 0 && !table.isRowSelected(row)) {
+            table.setRowSelectionInterval(row, row);
+        }
+        JPopupMenu menu = new JPopupMenu();
+        JMenuItem copy = new JMenuItem("Copy");
+        copy.addActionListener(ev -> copySelection());
+        JMenuItem copyCell = new JMenuItem("Copy cell");
+        copyCell.addActionListener(ev -> copyCell());
+        JMenuItem copyHeaders = new JMenuItem("Copy with headers");
+        copyHeaders.addActionListener(ev -> copyWithHeaders());
+        JMenuItem export = new JMenuItem("Export selected rows…");
+        export.addActionListener(ev -> exportSelected());
+        JMenuItem exportAll = new JMenuItem("Export all rows…");
+        exportAll.addActionListener(ev -> shell.exportResult(result));
+        JMenuItem details = new JMenuItem("View cell…");
+        details.addActionListener(ev -> {
+            int r = table.getSelectedRow();
+            int c = table.getSelectedColumn();
+            if (r >= 0 && c >= 0) {
+                showCell(r, c);
+            }
+        });
+        JMenuItem editRow = new JMenuItem("Edit row…");
+        editRow.addActionListener(ev -> editSelectedRow());
+        menu.add(copyCell);
+        menu.add(copy);
+        menu.add(copyHeaders);
+        menu.addSeparator();
+        menu.add(details);
+        menu.add(editRow);
+        menu.addSeparator();
+        menu.add(export);
+        menu.add(exportAll);
+        menu.show(table, e.getX(), e.getY());
+    }
+
+    private int[] selectedModelRows() {
+        int[] viewRows = table.getSelectedRows();
+        int[] modelRows = new int[viewRows.length];
+        for (int i = 0; i < viewRows.length; i++) {
+            modelRows[i] = table.convertRowIndexToModel(viewRows[i]);
+        }
+        return modelRows;
+    }
+
+    private void exportSelected() {
+        int[] modelRows = selectedModelRows();
+        if (modelRows.length == 0) {
+            shell.exportResult(result);
+        } else {
+            shell.exportResult(result.subset(modelRows));
+        }
+    }
+
+    private void editSelectedRow() {
+        int viewRow = table.getSelectedRow();
+        if (viewRow < 0) {
+            return;
+        }
+        if (session == null) {
+            shell.showInfo("Edit row", "No live session is attached to this result.");
+            return;
+        }
+        int modelRow = table.convertRowIndexToModel(viewRow);
+        try {
+            new RowEditorDialog(javax.swing.SwingUtilities.getWindowAncestor(this),
+                    shell, session, result, modelRow).setVisible(true);
+        } catch (RuntimeException ex) {
+            shell.showInfo("Edit row", ex.getMessage());
+        }
+    }
+
+    private void copyCell() {
+        int r = table.getSelectedRow();
+        int c = table.getSelectedColumn();
+        if (r < 0 || c < 0) {
+            return;
+        }
+        Object v = table.getValueAt(r, c);
+        copyText(valueText(v));
+        shell.status("Copied cell value");
+    }
+
+    private String selectedTsv(boolean headers) {
+        int[] viewRows = table.getSelectedRows();
+        int[] viewCols = table.getSelectedColumns();
+        if (viewRows.length == 0) {
+            viewRows = new int[table.getRowCount()];
+            for (int i = 0; i < viewRows.length; i++) {
+                viewRows[i] = i;
+            }
+        }
+        if (viewCols.length == 0) {
+            viewCols = new int[table.getColumnCount()];
+            for (int i = 0; i < viewCols.length; i++) {
+                viewCols[i] = i;
+            }
+        }
+        StringBuilder sb = new StringBuilder();
+        if (headers) {
+            for (int i = 0; i < viewCols.length; i++) {
+                if (i > 0) {
+                    sb.append('\t');
+                }
+                sb.append(table.getColumnName(viewCols[i]));
+            }
+            sb.append('\n');
+        }
+        for (int r : viewRows) {
+            for (int i = 0; i < viewCols.length; i++) {
+                if (i > 0) {
+                    sb.append('\t');
+                }
+                sb.append(valueText(table.getValueAt(r, viewCols[i])));
+            }
+            sb.append('\n');
+        }
+        return sb.toString();
+    }
+
+    public QueryResultSet result() {
+        return result;
+    }
+
+    private void copySelection() {
+        String text = selectedTsv(false);
+        copyText(text);
+        shell.status("Copied " + text.lines().count() + " row(s)");
+    }
+
+    private void copyWithHeaders() {
+        copyText(selectedTsv(true));
+        shell.status("Copied rows with headers");
+    }
+
+    private static void copyText(String text) {
+        Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(text == null ? "" : text), null);
+    }
+
+    private void showCell(int viewRow, int viewCol) {
+        Object value = table.getValueAt(viewRow, viewCol);
+        String column = table.getColumnName(viewCol);
+        String text = displayValue(value);
+        JTextArea area = new JTextArea(text);
+        area.setEditable(false);
+        area.setLineWrap(true);
+        area.setWrapStyleWord(true);
+        DbUi.styleArea(area, true);
+        JScrollPane scroll = new JScrollPane(area);
+        scroll.setPreferredSize(new Dimension(720, 380));
+        JButton copy = DbUi.button("Copy", DbIcons.Kind.COPY, null, () -> copyText(text));
+        JButton close = DbUi.button("Close", null, null, () -> {
+            java.awt.Window w = javax.swing.SwingUtilities.getWindowAncestor(area);
+            if (w instanceof javax.swing.JDialog d) {
+                d.dispose();
+            }
+        });
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        buttons.add(copy);
+        buttons.add(close);
+        JPanel panel = new JPanel(new BorderLayout(0, 8));
+        panel.setBorder(new EmptyBorder(12, 12, 12, 12));
+        panel.add(scroll, BorderLayout.CENTER);
+        panel.add(buttons, BorderLayout.SOUTH);
+        javax.swing.JDialog dialog = new javax.swing.JDialog(
+                javax.swing.SwingUtilities.getWindowAncestor(this), column, java.awt.Dialog.ModalityType.MODELESS);
+        dialog.setContentPane(panel);
+        dialog.pack();
+        dialog.setLocationRelativeTo(this);
+        dialog.setVisible(true);
+    }
+
+    public static String valueText(Object v) {
+        if (v == null) {
+            return "";
+        }
+        if (v instanceof byte[] bytes) {
+            return "0x" + java.util.HexFormat.of().formatHex(bytes);
+        }
+        if (v instanceof Timestamp ts) {
+            return ts.toLocalDateTime().toString().replace('T', ' ');
+        }
+        if (v instanceof TemporalAccessor) {
+            return v.toString();
+        }
+        return String.valueOf(v);
+    }
+
+    private static String displayValue(Object v) {
+        if (v == null) {
+            return "NULL";
+        }
+        if (v instanceof byte[] bytes) {
+            String hex = java.util.HexFormat.of().formatHex(bytes);
+            String utf8 = new String(bytes, StandardCharsets.UTF_8);
+            return hex + "\n\nUTF-8 preview:\n" + (utf8.length() > 4000 ? utf8.substring(0, 4000) + "…" : utf8);
+        }
+        return String.valueOf(v);
+    }
+
+    private static final class ResultTableModel extends AbstractTableModel {
+        private final QueryResultSet result;
+
+        private ResultTableModel(QueryResultSet result) {
+            this.result = result;
+        }
+
+        @Override
+        public int getRowCount() {
+            return result.rowCount();
+        }
+
+        @Override
+        public int getColumnCount() {
+            return result.columnCount();
+        }
+
+        @Override
+        public String getColumnName(int column) {
+            return result.columns().get(column).label();
+        }
+
+        @Override
+        public Object getValueAt(int rowIndex, int columnIndex) {
+            return result.value(rowIndex, columnIndex);
+        }
+
+        @Override
+        public Class<?> getColumnClass(int columnIndex) {
+            for (int r = 0; r < Math.min(result.rowCount(), 50); r++) {
+                Object v = result.value(r, columnIndex);
+                if (v != null) {
+                    if (v instanceof Number) {
+                        return Number.class;
+                    }
+                    if (v instanceof Boolean) {
+                        return Boolean.class;
+                    }
+                    break;
+                }
+            }
+            return Object.class;
+        }
+    }
+
+    private static final class CellRenderer extends DefaultTableCellRenderer {
+        @Override
+        public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
+                                                       boolean hasFocus, int row, int column) {
+            Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+            setBorder(new EmptyBorder(0, 8, 0, 8));
+            if (value == null) {
+                setText("NULL");
+                setFont(DbFonts.mono(Font.ITALIC, 12f));
+                if (!isSelected) {
+                    setForeground(DbTheme.textFaint());
+                }
+                setHorizontalAlignment(SwingConstants.LEFT);
+            } else {
+                setFont(DbFonts.mono(Font.PLAIN, 12.5f));
+                if (!isSelected) {
+                    setForeground(DbTheme.text());
+                }
+                if (value instanceof Number) {
+                    setHorizontalAlignment(SwingConstants.RIGHT);
+                    setText(String.valueOf(value));
+                } else if (value instanceof byte[] bytes) {
+                    setHorizontalAlignment(SwingConstants.LEFT);
+                    setText("<" + bytes.length + " bytes>");
+                } else {
+                    setHorizontalAlignment(SwingConstants.LEFT);
+                    String s = valueText(value);
+                    setText(s.length() > 500 ? s.substring(0, 497) + "…" : s);
+                }
+            }
+            setToolTipText(value == null ? "NULL" : null);
+            return c;
+        }
+    }
+
+    private static final class HeaderRenderer extends DefaultTableCellRenderer {
+        private HeaderRenderer() {
+            setHorizontalAlignment(SwingConstants.LEFT);
+            setBorder(new EmptyBorder(4, 8, 4, 8));
+            setOpaque(true);
+        }
+
+        @Override
+        public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
+                                                       boolean hasFocus, int row, int column) {
+            super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+            setBackground(DbTheme.surfaceRaised());
+            setForeground(DbTheme.textMuted());
+            setFont(DbFonts.ui(Font.BOLD, 11.5f));
+            int modelCol = table.convertColumnIndexToModel(column);
+            if (table.getModel() instanceof ResultTableModel m) {
+                ResultColumn rc = m.result.columns().get(modelCol);
+                setText(rc.label() + (rc.displayType().isBlank() ? "" : "  " + rc.displayType()));
+                setToolTipText(rc.name() + " : " + rc.displayType()
+                        + (rc.tableName() == null || rc.tableName().isBlank() ? "" : " (" + rc.tableName() + ")"));
+            }
+            return this;
+        }
+    }
+}
