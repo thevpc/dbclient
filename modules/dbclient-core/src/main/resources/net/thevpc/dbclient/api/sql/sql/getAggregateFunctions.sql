@@ -1,5 +1,0 @@
-*
-AVG
-MAX
-MIN
-SUM
