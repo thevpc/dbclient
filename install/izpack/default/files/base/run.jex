@@ -1,5 +1,0 @@
-jlauncher.classpath lib;*.jar!
-jvm.arg -Xms128m
-jvm.arg -Xmx512m
-jlauncher.main.class net.thevpc.dbclient.DBClientMain
-app.arg -cwd
