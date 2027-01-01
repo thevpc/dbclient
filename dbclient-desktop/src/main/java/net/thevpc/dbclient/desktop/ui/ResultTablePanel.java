@@ -336,6 +336,30 @@ public final class ResultTablePanel extends JPanel {
         new PivotDialog(owner, shell, session, result).setVisible(true);
     }
 
+    private void filterBySelectedCell(boolean exclude) {
+        int viewRow = table.getSelectedRow();
+        int viewCol = table.getSelectedColumn();
+        if (viewRow < 0 || viewCol < 0) {
+            return;
+        }
+        int modelCol = table.convertColumnIndexToModel(viewCol);
+        Object value = table.getValueAt(viewRow, viewCol);
+        ResultFilter.Operator op;
+        String text;
+        if (value == null) {
+            op = exclude ? ResultFilter.Operator.IS_NOT_NULL : ResultFilter.Operator.IS_NULL;
+            text = "";
+        } else {
+            op = exclude ? ResultFilter.Operator.NOT_EQUALS : ResultFilter.Operator.EQUALS;
+            text = valueText(value);
+        }
+        ResultFilter.Condition condition = new ResultFilter.Condition(
+                modelCol, result.columns().get(modelCol).label(), op, text);
+        advancedFilter = new ResultFilter.Spec(true, List.of(condition));
+        applyFilter();
+        shell.status("Filter: " + ResultFilter.describe(advancedFilter));
+    }
+
     private void openColumnStatistics() {
         Window owner = javax.swing.SwingUtilities.getWindowAncestor(this);
         List<ResultStatistics.ColumnStats> stats = ResultStatistics.compute(result);
@@ -430,6 +454,7 @@ public final class ResultTablePanel extends JPanel {
         JMenuItem clear = new JMenuItem(DbI18n.tr("Clear preset filter"));
         clear.addActionListener(e -> {
             presetMode = null;
+            advancedFilter = new ResultFilter.Spec(true, List.of());
             filterField.setText("");
             sorter.setRowFilter(null);
             updateInfo();
@@ -520,6 +545,10 @@ public final class ResultTablePanel extends JPanel {
         copyHeaders.addActionListener(ev -> copyWithHeaders());
         JMenuItem export = new JMenuItem(DbI18n.tr("Export selected rows…"));
         export.addActionListener(ev -> exportSelected());
+        JMenuItem filterBy = new JMenuItem(DbI18n.tr("Filter by this value"));
+        filterBy.addActionListener(ev -> filterBySelectedCell(false));
+        JMenuItem filterExclude = new JMenuItem(DbI18n.tr("Filter excluding this value"));
+        filterExclude.addActionListener(ev -> filterBySelectedCell(true));
         JMenuItem columns = new JMenuItem(DbI18n.tr("Show/Hide columns…"));
         columns.addActionListener(ev -> openColumnVisibility());
         JMenuItem stats = new JMenuItem(DbI18n.tr("Column statistics…"));
@@ -542,6 +571,9 @@ public final class ResultTablePanel extends JPanel {
         menu.addSeparator();
         menu.add(details);
         menu.add(editRow);
+        menu.addSeparator();
+        menu.add(filterBy);
+        menu.add(filterExclude);
         menu.addSeparator();
         menu.add(columns);
         menu.add(stats);
