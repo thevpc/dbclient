@@ -102,3 +102,4 @@ Legend: `[ ]` pending, `[~]` partial, `[x]` done.
 - [x] Create/drop foreign key dialog and foreign-key DDL generation
 - [x] Delete selected result rows by primary key in a transaction
 - [x] ER-style schema diagram with zoom and PNG export
+- [x] Value distribution dialog with counts, percentages and TSV copy

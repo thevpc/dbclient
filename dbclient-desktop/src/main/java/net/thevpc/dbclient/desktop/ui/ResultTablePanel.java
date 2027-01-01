@@ -368,6 +368,17 @@ public final class ResultTablePanel extends JPanel {
         new ColumnStatisticsDialog(owner, null, stats, result.rowCount()).setVisible(true);
     }
 
+    private void openValueDistribution(int viewCol) {
+        int modelCol = table.convertColumnIndexToModel(viewCol);
+        if (modelCol < 0 || modelCol >= result.columnCount()) {
+            return;
+        }
+        Window owner = javax.swing.SwingUtilities.getWindowAncestor(this);
+        List<ResultStatistics.ValueFrequency> freqs = ResultStatistics.valueDistribution(result, modelCol, 100);
+        String column = result.columns().get(modelCol).label();
+        new ValueDistributionDialog(owner, column, freqs, result.rowCount()).setVisible(true);
+    }
+
     private void setPreset(String mode, String label) {
         presetMode = mode;
         filterField.setText("");
@@ -555,6 +566,13 @@ public final class ResultTablePanel extends JPanel {
         columns.addActionListener(ev -> openColumnVisibility());
         JMenuItem stats = new JMenuItem(DbI18n.tr("Column statistics…"));
         stats.addActionListener(ev -> openColumnStatistics());
+        JMenuItem valueDistribution = new JMenuItem(DbI18n.tr("Value distribution…"));
+        valueDistribution.addActionListener(ev -> {
+            int c = table.getSelectedColumn();
+            if (c >= 0) {
+                openValueDistribution(c);
+            }
+        });
         JMenuItem exportAll = new JMenuItem(DbI18n.tr("Export all rows…"));
         exportAll.addActionListener(ev -> shell.exportResult(result));
         JMenuItem details = new JMenuItem(DbI18n.tr("View cell…"));
@@ -582,6 +600,7 @@ public final class ResultTablePanel extends JPanel {
         menu.addSeparator();
         menu.add(columns);
         menu.add(stats);
+        menu.add(valueDistribution);
         menu.addSeparator();
         menu.add(export);
         menu.add(exportAll);

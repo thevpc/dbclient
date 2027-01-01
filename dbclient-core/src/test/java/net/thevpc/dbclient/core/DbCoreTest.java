@@ -1171,4 +1171,29 @@ class DbCoreTest {
             assertEquals(2L, ((Number) q2.lastResult().value(0, 0)).longValue());
         }
     }
+
+    @Test
+    void valueDistributionCountsAndOrdersValues() {
+        List<net.thevpc.dbclient.core.session.ResultColumn> cols = List.of(
+                new net.thevpc.dbclient.core.session.ResultColumn("name", "name", "VARCHAR", java.sql.Types.VARCHAR, 20, 0, true, null),
+                new net.thevpc.dbclient.core.session.ResultColumn("amount", "amount", "DECIMAL", java.sql.Types.DECIMAL, 10, 2, true, null));
+        List<Object[]> rows = List.of(
+                new Object[]{"Ada", new java.math.BigDecimal("1.0")},
+                new Object[]{"Ada", new java.math.BigDecimal("1.00")},
+                new Object[]{"", new java.math.BigDecimal("2.5")},
+                new Object[]{null, null});
+        QueryResultSet result = QueryResultSet.rows("select * from t", cols, rows, false, 1);
+        var nameDist = net.thevpc.dbclient.core.session.ResultStatistics.valueDistribution(result, 0, 10);
+        assertEquals(3, nameDist.size());
+        assertEquals("Ada", nameDist.get(0).value());
+        assertEquals(2, nameDist.get(0).count());
+        assertTrue(nameDist.stream().anyMatch(v -> v.value() == null && v.count() == 1));
+        assertTrue(nameDist.stream().anyMatch(v -> "".equals(v.value()) && v.count() == 1));
+        var amountDist = net.thevpc.dbclient.core.session.ResultStatistics.valueDistribution(result, 1, 10);
+        assertEquals(3, amountDist.size());
+        assertEquals(2, amountDist.get(0).count());
+        assertEquals("1", amountDist.get(0).value());
+        assertEquals(1, net.thevpc.dbclient.core.session.ResultStatistics.valueDistribution(result, 0, 1).size());
+        assertTrue(net.thevpc.dbclient.core.session.ResultStatistics.valueDistribution(result, 5, 10).isEmpty());
+    }
 }

@@ -24,7 +24,57 @@ public final class ResultStatistics {
             BigDecimal avg) {
     }
 
+    public record ValueFrequency(String value, long count) {
+    }
+
     private ResultStatistics() {
+    }
+
+    /** Returns the most frequent values of one column (null counts as a value, display value null). */
+    public static List<ValueFrequency> valueDistribution(QueryResultSet result, int columnIndex, int maxValues) {
+        List<ValueFrequency> out = new ArrayList<>();
+        if (result == null || columnIndex < 0 || columnIndex >= result.columnCount()) {
+            return out;
+        }
+        java.util.Map<String, long[]> counts = new java.util.HashMap<>();
+        java.util.Map<String, Object> rawValues = new java.util.HashMap<>();
+        for (Object[] row : result.rows()) {
+            Object v = columnIndex < row.length ? row[columnIndex] : null;
+            String key = valueKey(v);
+            counts.computeIfAbsent(key, k -> new long[1])[0]++;
+            rawValues.putIfAbsent(key, v);
+        }
+        List<java.util.Map.Entry<String, long[]>> entries = new ArrayList<>(counts.entrySet());
+        entries.sort((a, b) -> {
+            int c = Long.compare(b.getValue()[0], a.getValue()[0]);
+            if (c != 0) {
+                return c;
+            }
+            return String.valueOf(rawValues.get(a.getKey())).compareTo(String.valueOf(rawValues.get(b.getKey())));
+        });
+        int limit = maxValues <= 0 ? Integer.MAX_VALUE : maxValues;
+        for (java.util.Map.Entry<String, long[]> e : entries) {
+            if (out.size() >= limit) {
+                break;
+            }
+            Object raw = rawValues.get(e.getKey());
+            out.add(new ValueFrequency(raw == null ? null : display(raw), e.getValue()[0]));
+        }
+        return out;
+    }
+
+    private static String valueKey(Object value) {
+        if (value == null) {
+            return "\u0000NULL";
+        }
+        if (value instanceof byte[] bytes) {
+            return "B:" + java.util.HexFormat.of().formatHex(bytes);
+        }
+        BigDecimal n = number(value);
+        if (n != null) {
+            return "N:" + n.stripTrailingZeros().toPlainString();
+        }
+        return "S:" + value;
     }
 
     public static List<ColumnStats> compute(QueryResultSet result) {
