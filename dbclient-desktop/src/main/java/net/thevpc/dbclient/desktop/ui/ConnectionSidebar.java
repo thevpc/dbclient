@@ -597,6 +597,12 @@ public final class ConnectionSidebar extends JPanel {
                     }
                 });
                 addMenuItem(menu, "Export schema DDL…", DbIcons.Kind.FILE, () -> exportSchemaDdl(info));
+                addMenuItem(menu, "Compare schema with…", DbIcons.Kind.ROWS, () -> {
+                    JdbcSession s = frame.sessions().get(info.id());
+                    if (s != null) {
+                        new SchemaCompareDialog(frame, frame, s).setVisible(true);
+                    }
+                });
                 addMenuItem(menu, "Refresh schema", DbIcons.Kind.REFRESH, this::refresh);
             }
             menu.addSeparator();

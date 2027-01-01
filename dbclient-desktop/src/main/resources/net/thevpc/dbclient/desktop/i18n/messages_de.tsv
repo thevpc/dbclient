@@ -381,3 +381,16 @@ Showing 	Anzeige von
 Run Statement	Anweisung ausführen
 Execute the statement at the cursor (Ctrl+Shift+Enter)	Führt die Anweisung am Cursor aus (Strg+Umschalt+Eingabe)
 No statement at cursor	Keine Anweisung am Cursor
+Compare Schema	Schema vergleichen
+Compare schema with…	Schema vergleichen mit…
+Compare schemas and open a diff result	Schemas vergleichen und Differenzergebnis öffnen
+Schema filter	Schemafilter
+Schema comparison	Schemavergleich
+objects compared	Objekte verglichen
+missing	fehlend
+extra	zusätzlich
+Comparing schemas…	Schemas werden verglichen…
+Tables, views and columns	Tabellen, Views und Spalten
+Select a target connection	Zielverbindung auswählen
+Schema compare failed: 	Schemavergleich fehlgeschlagen: 
+optional schema name (all schemas when empty)	optionaler Schemaname (leer = alle Schemas)

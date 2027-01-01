@@ -381,3 +381,16 @@ Showing 	عرض
 Run Statement	تشغيل العبارة
 Execute the statement at the cursor (Ctrl+Shift+Enter)	ينفذ العبارة عند المؤشر (Ctrl+Shift+Enter)
 No statement at cursor	لا توجد عبارة عند المؤشر
+Compare Schema	مقارنة المخطط
+Compare schema with…	مقارنة المخطط مع…
+Compare schemas and open a diff result	مقارنة المخططات وفتح نتيجة الفروق
+Schema filter	فلتر المخطط
+Schema comparison	مقارنة المخططات
+objects compared	كائنات تمت مقارنتها
+missing	مفقود
+extra	إضافي
+Comparing schemas…	جارٍ مقارنة المخططات…
+Tables, views and columns	الجداول والعروض والأعمدة
+Select a target connection	اختر الاتصال الهدف
+Schema compare failed: 	فشلت مقارنة المخططات: 
+optional schema name (all schemas when empty)	اسم المخطط اختياري (كل المخططات عند الفراغ)

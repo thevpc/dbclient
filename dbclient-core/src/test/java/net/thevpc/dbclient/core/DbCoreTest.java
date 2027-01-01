@@ -966,4 +966,49 @@ class DbCoreTest {
         return registry.extensions(net.thevpc.dbclient.core.spi.DbTableImporter.class).stream()
                 .filter(i -> i.id().equals("xml")).findFirst().orElse(null);
     }
+
+    @Test
+    void schemaCompareFindsMissingExtraAndChangedColumns() throws Exception {
+        DbClientRegistry registry = new DbClientRegistry();
+        new CoreDbPlugin().init(new DbClientContext(registry, new DbConfig(null)));
+        DbDriverManager dm = new DbDriverManager(registry);
+        DbConnectionInfo leftInfo = new DbConnectionInfo("hscmp1", "H2 Schema Left", "h2",
+                "jdbc:h2:mem:dbclient_schema_cmp_left;DB_CLOSE_DELAY=-1", "sa", "", true, false, "blue");
+        DbConnectionInfo rightInfo = new DbConnectionInfo("hscmp2", "H2 Schema Right", "h2",
+                "jdbc:h2:mem:dbclient_schema_cmp_right;DB_CLOSE_DELAY=-1", "sa", "", true, false, "blue");
+        try (JdbcSession left = JdbcSession.open(leftInfo, dm);
+             JdbcSession right = JdbcSession.open(rightInfo, dm)) {
+            var lsetup = left.executeScript("""
+                    create table same_table(id int primary key, name varchar(30), old_col int);
+                    create table missing_table(id int primary key);
+                    """, 10, 10);
+            assertTrue(lsetup.success(), lsetup::error);
+            var rsetup = right.executeScript("""
+                    create table same_table(id int primary key, name varchar(80), new_col int);
+                    create table extra_table(id int primary key);
+                    """, 10, 10);
+            assertTrue(rsetup.success(), rsetup::error);
+            var report = net.thevpc.dbclient.core.session.SchemaCompareService.compareSchemas(left, right, "PUBLIC");
+            assertEquals(1, report.missingObjects());
+            assertEquals(1, report.extraObjects());
+            assertEquals(1, report.changedObjects());
+            assertEquals(0, report.unchangedObjects());
+            assertEquals(2, report.comparedObjects());
+            var diffs = report.diffs();
+            assertTrue(diffs.stream().anyMatch(d -> d.change() == net.thevpc.dbclient.core.session.SchemaCompareService.Change.MISSING_IN_TARGET
+                    && d.objectName().equalsIgnoreCase("missing_table")));
+            assertTrue(diffs.stream().anyMatch(d -> d.change() == net.thevpc.dbclient.core.session.SchemaCompareService.Change.MISSING_IN_SOURCE
+                    && d.objectName().equalsIgnoreCase("extra_table")));
+            assertTrue(diffs.stream().anyMatch(d -> d.objectName().equalsIgnoreCase("same_table")
+                    && "TYPE".equals(d.kind()) && d.left() != null && d.left().contains("30")
+                    && d.right() != null && d.right().contains("80")));
+            assertTrue(diffs.stream().anyMatch(d -> d.objectName().equalsIgnoreCase("same_table")
+                    && "COLUMN".equals(d.kind()) && d.detail().toLowerCase(java.util.Locale.ROOT).contains("old_col")));
+            assertTrue(diffs.stream().anyMatch(d -> d.objectName().equalsIgnoreCase("same_table")
+                    && "COLUMN".equals(d.kind()) && d.detail().toLowerCase(java.util.Locale.ROOT).contains("new_col")));
+            QueryResultSet grid = net.thevpc.dbclient.core.session.SchemaCompareService.toResultSet(report);
+            assertEquals(6, grid.columnCount());
+            assertTrue(grid.rowCount() >= 4);
+        }
+    }
 }

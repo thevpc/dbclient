@@ -381,3 +381,16 @@ Showing 	Affichage de
 Run Statement	Exécuter l’instruction
 Execute the statement at the cursor (Ctrl+Shift+Enter)	Exécute l’instruction sous le curseur (Ctrl+Maj+Entrée)
 No statement at cursor	Aucune instruction sous le curseur
+Compare Schema	Comparer le schéma
+Compare schema with…	Comparer le schéma avec…
+Compare schemas and open a diff result	Comparer les schémas et ouvrir un résultat de différences
+Schema filter	Filtre de schéma
+Schema comparison	Comparaison de schémas
+objects compared	objets comparés
+missing	manquants
+extra	en trop
+Comparing schemas…	Comparaison des schémas…
+Tables, views and columns	Tables, vues et colonnes
+Select a target connection	Sélectionnez une connexion cible
+Schema compare failed: 	Échec de la comparaison de schémas : 
+optional schema name (all schemas when empty)	nom de schéma facultatif (tous les schémas si vide)

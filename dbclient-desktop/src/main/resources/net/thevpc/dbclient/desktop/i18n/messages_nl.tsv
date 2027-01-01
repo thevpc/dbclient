@@ -381,3 +381,16 @@ Showing 	Weergave van
 Run Statement	Instructie uitvoeren
 Execute the statement at the cursor (Ctrl+Shift+Enter)	Voert de instructie bij de cursor uit (Ctrl+Shift+Enter)
 No statement at cursor	Geen instructie bij cursor
+Compare Schema	Schema vergelijken
+Compare schema with…	Schema vergelijken met…
+Compare schemas and open a diff result	Schema’s vergelijken en een diffresultaat openen
+Schema filter	Schemafilter
+Schema comparison	Schemawijzigingen
+objects compared	objecten vergeleken
+missing	ontbrekend
+extra	extra
+Comparing schemas…	Schema’s vergelijken…
+Tables, views and columns	Tabellen, views en kolommen
+Select a target connection	Selecteer een doelverbinding
+Schema compare failed: 	Schemawijzigingen mislukt: 
+optional schema name (all schemas when empty)	optionele schemanaam (leeg = alle schema’s)
