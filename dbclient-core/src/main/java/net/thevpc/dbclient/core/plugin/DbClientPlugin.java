@@ -25,6 +25,15 @@ public interface DbClientPlugin {
         return "";
     }
 
+    /**
+     * Plugins this plugin depends on: plugin id to optional minimum version (empty = any).
+     * The kernel initializes dependencies first and skips plugins with missing/incompatible
+     * requirements with a warning.
+     */
+    default java.util.Map<String, String> requiredPlugins() {
+        return java.util.Map.of();
+    }
+
     default void init(DbClientContext context) {
     }
 

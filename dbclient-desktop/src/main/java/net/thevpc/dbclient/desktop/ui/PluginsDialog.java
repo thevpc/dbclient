@@ -1,11 +1,13 @@
 package net.thevpc.dbclient.desktop.ui;
 
 import net.thevpc.dbclient.core.config.DbConfig;
+import net.thevpc.dbclient.core.plugin.DbPluginCatalog;
 import net.thevpc.dbclient.desktop.DbClientKernel;
 
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListModel;
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JList;
@@ -36,16 +38,28 @@ public final class PluginsDialog extends JDialog {
     };
     private final DefaultListModel<String> coordinatesModel = new DefaultListModel<>();
     private final JList<String> coordinatesList = new JList<>(coordinatesModel);
+    private final DefaultListModel<String> disabledModel = new DefaultListModel<>();
+    private final JList<String> disabledList = new JList<>(disabledModel);
+    private final JTable pluginTable = new JTable(model);
     private final JTextArea warningsArea = new JTextArea();
     private final JTextField coordinateField = new JTextField(34);
+    private final JComboBox<CatalogItem> catalogCombo = new JComboBox<>();
     private final JLabel statusLabel = DbUi.mutedLabel(" ");
+
+    private record CatalogItem(DbPluginCatalog.Entry entry) {
+        @Override
+        public String toString() {
+            String cat = entry.category() == null || entry.category().isBlank() ? "" : "  ·  " + entry.category();
+            return entry.name() + cat + "  —  " + entry.coordinate();
+        }
+    }
 
     public PluginsDialog(Window owner, DbClientKernel kernel) {
         this(owner, kernel, null);
     }
 
     public PluginsDialog(Window owner, DbClientKernel kernel, Runnable onReloaded) {
-        super(owner, "Plugins", ModalityType.APPLICATION_MODAL);
+        super(owner, DbI18n.tr("Plugins"), ModalityType.APPLICATION_MODAL);
         this.kernel = kernel;
         this.onReloaded = onReloaded;
         setLayout(new BorderLayout());
@@ -55,7 +69,7 @@ public final class PluginsDialog extends JDialog {
 
         JPanel header = new JPanel(new BorderLayout(0, 4));
         header.setOpaque(false);
-        JLabel title = new JLabel("Plugins");
+        JLabel title = new JLabel(DbI18n.tr("Plugins"));
         title.setFont(DbFonts.ui(Font.BOLD, 18f));
         title.setForeground(DbTheme.text());
         header.add(title, BorderLayout.NORTH);
@@ -64,7 +78,7 @@ public final class PluginsDialog extends JDialog {
 
         JPanel center = new JPanel(new BorderLayout(0, 8));
         center.setOpaque(false);
-        JTable table = new JTable(model);
+        JTable table = pluginTable;
         table.setRowHeight(26);
         table.setShowVerticalLines(false);
         table.setFillsViewportHeight(true);
@@ -91,7 +105,9 @@ public final class PluginsDialog extends JDialog {
         JPanel coordsButtons = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
         coordsButtons.setOpaque(false);
         coordsButtons.add(DbUi.smallButton("Remove", DbIcons.Kind.DELETE, "Remove selected coordinate", this::removeCoordinate));
-        coordsButtons.add(DbUi.smallButton("Reload Plugins", DbIcons.Kind.REFRESH, "Reload plugins without restarting", this::reloadPlugins));
+        coordsButtons.add(DbUi.smallButton("Disable", DbIcons.Kind.STOP, "Disable selected loaded plugin", this::disableSelected));
+        coordsButtons.add(DbUi.smallButton("Enable", DbIcons.Kind.PLAY, "Enable selected disabled plugin", this::enableSelected));
+        coordsButtons.add(DbUi.smallButton("Reload", DbIcons.Kind.REFRESH, "Reload plugins without restarting", this::reloadPlugins));
         coordsPanel.add(coordsButtons, BorderLayout.SOUTH);
         lower.add(coordsPanel, BorderLayout.WEST);
 
@@ -108,7 +124,19 @@ public final class PluginsDialog extends JDialog {
         JScrollPane warnScroll = new JScrollPane(warningsArea);
         warnScroll.setPreferredSize(new Dimension(420, 105));
         warningsPanel.add(warnScroll, BorderLayout.CENTER);
-        lower.add(warningsPanel, BorderLayout.CENTER);
+        JPanel rightCol = new JPanel(new BorderLayout(0, 6));
+        rightCol.setOpaque(false);
+        rightCol.add(warningsPanel, BorderLayout.CENTER);
+        JPanel disabledPanel = new JPanel(new BorderLayout(0, 4));
+        disabledPanel.setOpaque(false);
+        disabledPanel.add(DbUi.sectionLabel("Disabled plugins"), BorderLayout.NORTH);
+        disabledList.setFont(DbFonts.mono(Font.PLAIN, 12f));
+        disabledList.setVisibleRowCount(3);
+        JScrollPane disabledScroll = new JScrollPane(disabledList);
+        disabledScroll.setPreferredSize(new Dimension(420, 72));
+        disabledPanel.add(disabledScroll, BorderLayout.CENTER);
+        rightCol.add(disabledPanel, BorderLayout.SOUTH);
+        lower.add(rightCol, BorderLayout.CENTER);
         center.add(lower, BorderLayout.SOUTH);
         content.add(center, BorderLayout.CENTER);
 
@@ -121,7 +149,17 @@ public final class PluginsDialog extends JDialog {
         addRow.add(coordinateField, BorderLayout.CENTER);
         addRow.add(DbUi.smallButton("Add", DbIcons.Kind.PLUS, "Save coordinate and reload", this::addCoordinate), BorderLayout.EAST);
         coordinateField.addActionListener(e -> addCoordinate());
-        footer.add(addRow, BorderLayout.NORTH);
+        JPanel addArea = new JPanel(new BorderLayout(0, 4));
+        addArea.setOpaque(false);
+        JPanel catalogRow = new JPanel(new BorderLayout(6, 0));
+        catalogRow.setOpaque(false);
+        catalogRow.add(DbUi.mutedLabel("Catalog"), BorderLayout.WEST);
+        catalogCombo.setMaximumRowCount(14);
+        catalogRow.add(catalogCombo, BorderLayout.CENTER);
+        catalogRow.add(DbUi.smallButton("Install", DbIcons.Kind.PLUG, "Add catalog coordinate and reload", this::installFromCatalog), BorderLayout.EAST);
+        addArea.add(catalogRow, BorderLayout.NORTH);
+        addArea.add(addRow, BorderLayout.SOUTH);
+        footer.add(addArea, BorderLayout.NORTH);
         JPanel bottom = new JPanel(new BorderLayout());
         bottom.setOpaque(false);
         bottom.add(statusLabel, BorderLayout.WEST);
@@ -134,7 +172,41 @@ public final class PluginsDialog extends JDialog {
         setSize(1000, 620);
         setMinimumSize(new Dimension(760, 480));
         setLocationRelativeTo(owner);
+        DbUi.enableEscapeClose(this);
+        loadCatalog();
         refreshModel();
+    }
+
+    private void loadCatalog() {
+        catalogCombo.removeAllItems();
+        for (DbPluginCatalog.Entry e : DbPluginCatalog.load(kernel.config().pluginCatalogSource())) {
+            catalogCombo.addItem(new CatalogItem(e));
+        }
+        catalogCombo.setRenderer(new javax.swing.DefaultListCellRenderer() {
+            @Override
+            public java.awt.Component getListCellRendererComponent(JList<?> list, Object value, int index,
+                                                                  boolean isSelected, boolean cellHasFocus) {
+                java.awt.Component c = super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
+                if (value instanceof CatalogItem item) {
+                    setToolTipText(item.entry().description());
+                }
+                return c;
+            }
+        });
+    }
+
+    private void installFromCatalog() {
+        CatalogItem item = (CatalogItem) catalogCombo.getSelectedItem();
+        if (item == null) {
+            statusLabel.setForeground(DbTheme.warning());
+            statusLabel.setText("Select a catalog entry");
+            return;
+        }
+        String coordinate = item.entry().coordinate();
+        kernel.config().addPluginCoordinate(coordinate);
+        reloadPlugins();
+        statusLabel.setForeground(DbTheme.success());
+        statusLabel.setText("Installed '" + item.entry().name() + "' from catalog (" + coordinate + ")");
     }
 
     private void refreshModel() {
@@ -145,6 +217,10 @@ public final class PluginsDialog extends JDialog {
         coordinatesModel.clear();
         for (String c : kernel.config().pluginCoordinates()) {
             coordinatesModel.addElement(c);
+        }
+        disabledModel.clear();
+        for (String id : kernel.config().disabledPlugins()) {
+            disabledModel.addElement(id);
         }
         List<String> warnings = kernel.warnings();
         warningsArea.setText(warnings.isEmpty() ? "" : String.join("\n", warnings));
@@ -182,6 +258,38 @@ public final class PluginsDialog extends JDialog {
         reloadPlugins();
         statusLabel.setForeground(DbTheme.success());
         statusLabel.setText("Removed '" + selected + "'");
+    }
+
+    private void disableSelected() {
+        int row = pluginTable.getSelectedRow();
+        if (row < 0) {
+            statusLabel.setForeground(DbTheme.warning());
+            statusLabel.setText("Select a loaded plugin to disable");
+            return;
+        }
+        String id = String.valueOf(model.getValueAt(row, 0));
+        if ("dbclient.core".equals(id)) {
+            statusLabel.setForeground(DbTheme.warning());
+            statusLabel.setText("dbclient.core cannot be disabled");
+            return;
+        }
+        kernel.config().addDisabledPlugin(id);
+        reloadPlugins();
+        statusLabel.setForeground(DbTheme.success());
+        statusLabel.setText("Disabled '" + id + "'");
+    }
+
+    private void enableSelected() {
+        String id = disabledList.getSelectedValue();
+        if (id == null) {
+            statusLabel.setForeground(DbTheme.warning());
+            statusLabel.setText("Select a disabled plugin to enable");
+            return;
+        }
+        kernel.config().removeDisabledPlugin(id);
+        reloadPlugins();
+        statusLabel.setForeground(DbTheme.success());
+        statusLabel.setText("Enabled '" + id + "'");
     }
 
     private void reloadPlugins() {
