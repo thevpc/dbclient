@@ -491,3 +491,8 @@ Go to Line	Ga naar regel
 Line number:	Regelnummer:
 Invalid line number	Ongeldig regelnummer
 Line 	Regel 
+From Clipboard	Van klembord
+Load text from the system clipboard as the import file	Tekst van het systeemklembord als importbestand laden
+Clipboard is empty	Het klembord is leeg
+Clipboard loaded	Klembord geladen
+Clipboard load failed: 	Laden van klembord mislukt: 

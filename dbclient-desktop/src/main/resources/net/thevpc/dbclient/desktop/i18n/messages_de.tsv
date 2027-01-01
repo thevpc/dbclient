@@ -491,3 +491,8 @@ Go to Line	Gehe zu Zeile
 Line number:	Zeilennummer:
 Invalid line number	Ungültige Zeilennummer
 Line 	Zeile 
+From Clipboard	Aus Zwischenablage
+Load text from the system clipboard as the import file	Text aus der Systemzwischenablage als Importdatei laden
+Clipboard is empty	Die Zwischenablage ist leer
+Clipboard loaded	Zwischenablage geladen
+Clipboard load failed: 	Laden der Zwischenablage fehlgeschlagen: 

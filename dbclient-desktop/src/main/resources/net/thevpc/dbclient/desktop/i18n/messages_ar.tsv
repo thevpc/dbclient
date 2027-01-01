@@ -491,3 +491,8 @@ Go to Line	الانتقال إلى السطر
 Line number:	رقم السطر:
 Invalid line number	رقم سطر غير صالح
 Line 	السطر 
+From Clipboard	من الحافظة
+Load text from the system clipboard as the import file	تحميل النص من حافظة النظام كملف استيراد
+Clipboard is empty	الحافظة فارغة
+Clipboard loaded	تم تحميل الحافظة
+Clipboard load failed: 	فشل تحميل الحافظة: 

@@ -20,6 +20,10 @@ import javax.swing.JTextField;
 import javax.swing.SwingWorker;
 import javax.swing.border.EmptyBorder;
 import javax.swing.filechooser.FileNameExtensionFilter;
+import java.awt.Toolkit;
+import java.awt.datatransfer.DataFlavor;
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import java.awt.BorderLayout;
@@ -116,7 +120,12 @@ public final class ImportDataDialog extends JDialog {
         JPanel filePanel = new JPanel(new BorderLayout(6, 0));
         filePanel.setOpaque(false);
         filePanel.add(fileField, BorderLayout.CENTER);
-        filePanel.add(DbUi.button("Browse…", DbIcons.Kind.OPEN, null, this::chooseFile), BorderLayout.EAST);
+        JPanel fileButtons = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+        fileButtons.setOpaque(false);
+        fileButtons.add(DbUi.button("Browse…", DbIcons.Kind.OPEN, null, this::chooseFile));
+        fileButtons.add(DbUi.smallButton("From Clipboard", DbIcons.Kind.COPY,
+                "Load text from the system clipboard as the import file", this::loadFromClipboard));
+        filePanel.add(fileButtons, BorderLayout.EAST);
         addRow(form, gc, row++, "File", filePanel);
 
         csvOptions = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
@@ -287,6 +296,35 @@ public final class ImportDataDialog extends JDialog {
         gc.weightx = 1;
         gc.fill = GridBagConstraints.HORIZONTAL;
         form.add(field, gc);
+    }
+
+    private void loadFromClipboard() {
+        try {
+            Object data = Toolkit.getDefaultToolkit().getSystemClipboard().getData(DataFlavor.stringFlavor);
+            String text = data == null ? "" : data.toString();
+            if (text.isBlank()) {
+                status(DbI18n.tr("Clipboard is empty"), true);
+                return;
+            }
+            DbTableImporter imp = (DbTableImporter) importerCombo.getSelectedItem();
+            String ext = imp == null ? "csv" : imp.fileExtension();
+            Charset cs = StandardCharsets.UTF_8;
+            Object enc = encodingCombo.getSelectedItem();
+            if (enc != null && !enc.toString().isBlank()) {
+                try {
+                    cs = Charset.forName(enc.toString());
+                } catch (RuntimeException ignored) {
+                }
+            }
+            Path tmp = Files.createTempFile("dbclient-clipboard-", "." + ext);
+            Files.writeString(tmp, text, cs);
+            tmp.toFile().deleteOnExit();
+            fileField.setText(tmp.toAbsolutePath().toString());
+            status(DbI18n.tr("Clipboard loaded") + " (" + text.length() + ")", false);
+        } catch (Exception e) {
+            Throwable cause = e.getCause() == null ? e : e.getCause();
+            status(DbI18n.tr("Clipboard load failed: ") + (cause.getMessage() == null ? cause.toString() : cause.getMessage()), true);
+        }
     }
 
     private void chooseFile() {

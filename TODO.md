@@ -105,3 +105,4 @@ Legend: `[ ]` pending, `[~]` partial, `[x]` done.
 - [x] Value distribution dialog with counts, percentages and TSV copy
 - [x] Database object search across tables, views, columns, routines, sequences and triggers
 - [x] SQL editor go-to-line command (Ctrl+G)
+- [x] Import from clipboard (load clipboard text as CSV/JSON/XML/TSON input)

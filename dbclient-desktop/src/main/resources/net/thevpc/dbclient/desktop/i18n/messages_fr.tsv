@@ -491,3 +491,8 @@ Go to Line	Aller à la ligne
 Line number:	Numéro de ligne :
 Invalid line number	Numéro de ligne invalide
 Line 	Ligne 
+From Clipboard	Depuis le presse-papiers
+Load text from the system clipboard as the import file	Charger le texte du presse-papiers système comme fichier d’importation
+Clipboard is empty	Le presse-papiers est vide
+Clipboard loaded	Presse-papiers chargé
+Clipboard load failed: 	Échec du chargement du presse-papiers : 
