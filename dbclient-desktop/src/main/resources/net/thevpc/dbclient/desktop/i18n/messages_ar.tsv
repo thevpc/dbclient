@@ -378,3 +378,6 @@ Show/Hide columns…	إظهار/إخفاء الأعمدة…
 Show all	إظهار الكل
 Hide all	إخفاء الكل
 Showing 	عرض 
+Run Statement	تشغيل العبارة
+Execute the statement at the cursor (Ctrl+Shift+Enter)	ينفذ العبارة عند المؤشر (Ctrl+Shift+Enter)
+No statement at cursor	لا توجد عبارة عند المؤشر

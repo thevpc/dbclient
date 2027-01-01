@@ -378,3 +378,6 @@ Show/Hide columns…	Afficher/Masquer les colonnes…
 Show all	Tout afficher
 Hide all	Tout masquer
 Showing 	Affichage de 
+Run Statement	Exécuter l’instruction
+Execute the statement at the cursor (Ctrl+Shift+Enter)	Exécute l’instruction sous le curseur (Ctrl+Maj+Entrée)
+No statement at cursor	Aucune instruction sous le curseur

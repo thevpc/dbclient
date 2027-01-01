@@ -92,3 +92,4 @@ Legend: `[ ]` pending, `[~]` partial, `[x]` done.
 - [x] Export full schema DDL script (tables, views, sequences, routines, triggers)
 - [x] XML import preview, mapping and generic row/record layout support
 - [x] Show/hide result grid columns at runtime
+- [x] Execute current SQL statement at cursor (Ctrl+Shift+Enter / F9)

@@ -426,6 +426,8 @@ public final class DbMainFrame extends JFrame implements DbShell {
         JMenu query = new JMenu(DbI18n.tr("Query"));
         query.setMnemonic('Q');
         addItem(query, "Run", DbIcons.Kind.PLAY, KeyStroke.getKeyStroke(KeyEvent.VK_F5, 0), () -> withEditor(SqlEditorPanel::run));
+        addItem(query, "Run Statement", DbIcons.Kind.CODE, KeyStroke.getKeyStroke(KeyEvent.VK_ENTER,
+                InputEvent.CTRL_DOWN_MASK | InputEvent.SHIFT_DOWN_MASK), () -> withEditor(SqlEditorPanel::runStatement));
         addItem(query, "Run Selection", DbIcons.Kind.QUERY, KeyStroke.getKeyStroke(KeyEvent.VK_F5, InputEvent.SHIFT_DOWN_MASK), () -> withEditor(SqlEditorPanel::runSelection));
         addItem(query, "Stop", DbIcons.Kind.STOP, null, () -> withEditor(SqlEditorPanel::stop));
         addItem(query, "Explain Plan", DbIcons.Kind.INFO, KeyStroke.getKeyStroke(KeyEvent.VK_E, menuMask()), () -> withEditor(SqlEditorPanel::explain));

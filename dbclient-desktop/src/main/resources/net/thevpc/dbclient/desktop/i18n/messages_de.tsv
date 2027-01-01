@@ -378,3 +378,6 @@ Show/Hide columns…	Spalten ein-/ausblenden…
 Show all	Alle anzeigen
 Hide all	Alle ausblenden
 Showing 	Anzeige von 
+Run Statement	Anweisung ausführen
+Execute the statement at the cursor (Ctrl+Shift+Enter)	Führt die Anweisung am Cursor aus (Strg+Umschalt+Eingabe)
+No statement at cursor	Keine Anweisung am Cursor

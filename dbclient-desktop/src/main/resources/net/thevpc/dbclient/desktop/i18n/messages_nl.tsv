@@ -378,3 +378,6 @@ Show/Hide columns…	Kolommen tonen/verbergen…
 Show all	Alles tonen
 Hide all	Alles verbergen
 Showing 	Weergave van 
+Run Statement	Instructie uitvoeren
+Execute the statement at the cursor (Ctrl+Shift+Enter)	Voert de instructie bij de cursor uit (Ctrl+Shift+Enter)
+No statement at cursor	Geen instructie bij cursor

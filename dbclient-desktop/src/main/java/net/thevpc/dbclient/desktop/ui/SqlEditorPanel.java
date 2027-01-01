@@ -182,6 +182,7 @@ public final class SqlEditorPanel extends JPanel {
         autoCompletion.install(editor);
 
         runButton = DbUi.accent(DbUi.button("Run", DbIcons.Kind.PLAY, "Execute SQL (F5 / Ctrl+Enter)", this::run));
+        JButton runStatement = DbUi.button("Statement", DbIcons.Kind.CODE, "Execute the statement at the cursor (Ctrl+Shift+Enter)", this::runStatement);
         JButton runSelection = DbUi.button("Selection", DbIcons.Kind.QUERY, "Execute selected SQL only", this::runSelection);
         stopButton = DbUi.button(null, DbIcons.Kind.STOP, "Cancel running query", this::stop);
         stopButton.setText("");
@@ -203,6 +204,7 @@ public final class SqlEditorPanel extends JPanel {
         JPanel left = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
         left.setOpaque(false);
         left.add(runButton);
+        left.add(runStatement);
         left.add(runSelection);
         left.add(stopButton);
         left.add(Box.createHorizontalStrut(4));
@@ -523,6 +525,15 @@ public final class SqlEditorPanel extends JPanel {
                 run();
             }
         });
+        editor.getInputMap().put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER,
+                java.awt.event.InputEvent.CTRL_DOWN_MASK | java.awt.event.InputEvent.SHIFT_DOWN_MASK), "dbclient.runStatement");
+        editor.getActionMap().put("dbclient.runStatement", new javax.swing.AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                runStatement();
+            }
+        });
+        editor.getInputMap().put(KeyStroke.getKeyStroke(KeyEvent.VK_F9, 0), "dbclient.runStatement");
         editor.getInputMap().put(KeyStroke.getKeyStroke(KeyEvent.VK_F5, java.awt.event.InputEvent.SHIFT_DOWN_MASK), "dbclient.format");
         editor.getActionMap().put("dbclient.format", new javax.swing.AbstractAction() {
             @Override
@@ -885,6 +896,35 @@ public final class SqlEditorPanel extends JPanel {
             return;
         }
         String prepared = prepareSql(selected);
+        if (prepared == null) {
+            return;
+        }
+        if (!confirmDestructive(prepared)) {
+            return;
+        }
+        currentFetchLimit = shell.config().maxRows();
+        execute(prepared, selectedConnection(), true);
+    }
+
+    /** Executes the SQL statement under the caret (or the selection when present). */
+    public void runStatement() {
+        String selected = editor.getSelectedText();
+        if (selected != null && !selected.isBlank()) {
+            runSelection();
+            return;
+        }
+        String text = editor.getText();
+        if (text == null || text.isBlank()) {
+            setState("Nothing to run", false);
+            return;
+        }
+        SqlScriptSplitter.StatementSpan span = SqlScriptSplitter.statementAt(
+                text, editor.getCaretPosition(), currentDialect());
+        if (span == null || span.sql() == null || span.sql().isBlank()) {
+            setState("No statement at cursor", false);
+            return;
+        }
+        String prepared = prepareSql(span.sql());
         if (prepared == null) {
             return;
         }
