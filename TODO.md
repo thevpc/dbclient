@@ -95,3 +95,4 @@ Legend: `[ ]` pending, `[~]` partial, `[x]` done.
 - [x] Execute current SQL statement at cursor (Ctrl+Shift+Enter / F9)
 - [x] Schema comparison across connections (missing/extra objects, column type/nullability/PK/default diffs)
 - [x] Saved named filter presets with management dialog
+- [x] Data search match modes (contains/exact/starts/ends), escaped wildcards and open filtered query

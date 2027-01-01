@@ -10,6 +10,10 @@ import java.util.Locale;
 
 /** Searches text columns across all user tables of a session (bounded by maxHits). */
 public final class DataSearchService {
+    public enum MatchMode {
+        CONTAINS, EXACT, STARTS_WITH, ENDS_WITH
+    }
+
     public record Hit(String schema, String table, String column, String value, TableInfo tableInfo) {
     }
 
@@ -21,11 +25,16 @@ public final class DataSearchService {
     }
 
     public static List<Hit> search(JdbcSession session, String text, String tableFilter, int maxHits) {
+        return search(session, text, tableFilter, maxHits, MatchMode.CONTAINS);
+    }
+
+    public static List<Hit> search(JdbcSession session, String text, String tableFilter, int maxHits, MatchMode mode) {
         List<Hit> hits = new ArrayList<>();
         if (text == null || text.isBlank() || maxHits <= 0) {
             return hits;
         }
-        String pattern = "%" + text.toLowerCase(Locale.ROOT) + "%";
+        MatchMode matchMode = mode == null ? MatchMode.CONTAINS : mode;
+        String needle = text.toLowerCase(Locale.ROOT);
         for (TableInfo table : session.tables()) {
             if (hits.size() >= maxHits) {
                 break;
@@ -51,11 +60,24 @@ public final class DataSearchService {
                 String qualified = (table.schema() == null || table.schema().isBlank()
                         ? "" : session.quoteIdentifier(table.schema()) + ".")
                         + session.quoteIdentifier(table.name());
-                String sql = "SELECT " + colSql + " FROM " + qualified
-                        + " WHERE LOWER(CAST(" + colSql + " AS VARCHAR(4000))) LIKE ?";
+                String expression = "LOWER(CAST(" + colSql + " AS VARCHAR(4000)))";
+                String sql;
+                String param;
+                if (matchMode == MatchMode.EXACT) {
+                    sql = "SELECT " + colSql + " FROM " + qualified + " WHERE " + expression + " = ?";
+                    param = needle;
+                } else {
+                    String escaped = escapeLike(needle);
+                    param = switch (matchMode) {
+                        case STARTS_WITH -> escaped + "%";
+                        case ENDS_WITH -> "%" + escaped;
+                        default -> "%" + escaped + "%";
+                    };
+                    sql = "SELECT " + colSql + " FROM " + qualified + " WHERE " + expression + " LIKE ? ESCAPE '\\'";
+                }
                 int remaining = maxHits - hits.size();
                 try (PreparedStatement ps = session.connection().prepareStatement(sql)) {
-                    ps.setString(1, pattern);
+                    ps.setString(1, param);
                     ps.setMaxRows(remaining);
                     try (ResultSet rs = ps.executeQuery()) {
                         while (rs.next() && hits.size() < maxHits) {
@@ -71,6 +93,10 @@ public final class DataSearchService {
             }
         }
         return hits;
+    }
+
+    private static String escapeLike(String text) {
+        return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
     private static boolean isTextType(int jdbcType) {

@@ -1028,4 +1028,41 @@ class DbCoreTest {
         assertEquals(1, new DbConfig(file).filterPresets().size());
         assertEquals("Names", new DbConfig(file).filterPresets().get(0).name());
     }
+
+    @Test
+    void dataSearchSupportsMatchModesAndEscapedWildcards() throws Exception {
+        DbClientRegistry registry = new DbClientRegistry();
+        new CoreDbPlugin().init(new DbClientContext(registry, new DbConfig(null)));
+        DbDriverManager dm = new DbDriverManager(registry);
+        DbConnectionInfo info = new DbConnectionInfo("hsearch", "H2 Search", "h2",
+                "jdbc:h2:mem:dbclient_search_modes;DB_CLOSE_DELAY=-1", "sa", "", true, false, "blue");
+        try (JdbcSession session = JdbcSession.open(info, dm)) {
+            var setup = session.executeScript("""
+                    create table people(id int primary key, name varchar(40));
+                    insert into people values (1,'Ada'),(2,'Adam'),(3,'Grace'),(4,'100%');
+                    """, 10, 10);
+            assertTrue(setup.success(), setup::error);
+            var contains = net.thevpc.dbclient.core.session.DataSearchService.search(session, "ada", null, 20,
+                    net.thevpc.dbclient.core.session.DataSearchService.MatchMode.CONTAINS);
+            assertEquals(2, contains.size());
+            var exact = net.thevpc.dbclient.core.session.DataSearchService.search(session, "ada", null, 20,
+                    net.thevpc.dbclient.core.session.DataSearchService.MatchMode.EXACT);
+            assertEquals(1, exact.size());
+            assertEquals("Ada", exact.get(0).value());
+            var starts = net.thevpc.dbclient.core.session.DataSearchService.search(session, "ada", null, 20,
+                    net.thevpc.dbclient.core.session.DataSearchService.MatchMode.STARTS_WITH);
+            assertEquals(2, starts.size());
+            var ends = net.thevpc.dbclient.core.session.DataSearchService.search(session, "ace", null, 20,
+                    net.thevpc.dbclient.core.session.DataSearchService.MatchMode.ENDS_WITH);
+            assertEquals(1, ends.size());
+            assertEquals("Grace", ends.get(0).value());
+            var percent = net.thevpc.dbclient.core.session.DataSearchService.search(session, "%", null, 20,
+                    net.thevpc.dbclient.core.session.DataSearchService.MatchMode.CONTAINS);
+            assertEquals(1, percent.size());
+            assertEquals("100%", percent.get(0).value());
+            var filtered = net.thevpc.dbclient.core.session.DataSearchService.search(session, "a", "peo", 20,
+                    net.thevpc.dbclient.core.session.DataSearchService.MatchMode.CONTAINS);
+            assertTrue(filtered.size() >= 3);
+        }
+    }
 }

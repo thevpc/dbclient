@@ -403,3 +403,11 @@ Preset name:	Naam voorinstelling:
 Manage presets…	Voorinstellingen beheren…
 Select a preset	Selecteer een voorinstelling
 Filter preset saved: 	Filtervoorinstelling opgeslagen: 
+Contains	Bevat
+Exact	Exact
+Starts with	Begint met
+Ends with	Eindigt met
+Match	Overeenkomst
+Open Filtered Query	Gefilterde query openen
+Open a query filtered to the selected value	Open een query gefilterd op de geselecteerde waarde
+Select a hit first	Selecteer eerst een treffer

@@ -403,3 +403,11 @@ Preset name:	اسم الإعداد المسبق:
 Manage presets…	إدارة الإعدادات المسبقة…
 Select a preset	اختر إعداداً مسبقاً
 Filter preset saved: 	تم حفظ إعداد الفلتر: 
+Contains	يحتوي
+Exact	مطابق
+Starts with	يبدأ بـ
+Ends with	ينتهي بـ
+Match	المطابقة
+Open Filtered Query	فتح الاستعلام المفلتر
+Open a query filtered to the selected value	فتح استعلام مفلتر على القيمة المحددة
+Select a hit first	اختر نتيجة أولاً

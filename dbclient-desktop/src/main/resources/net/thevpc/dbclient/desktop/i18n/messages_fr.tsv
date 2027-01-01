@@ -403,3 +403,11 @@ Preset name:	Nom du préréglage :
 Manage presets…	Gérer les préréglages…
 Select a preset	Sélectionnez un préréglage
 Filter preset saved: 	Préréglage enregistré : 
+Contains	Contient
+Exact	Exact
+Starts with	Commence par
+Ends with	Se termine par
+Match	Correspondance
+Open Filtered Query	Ouvrir la requête filtrée
+Open a query filtered to the selected value	Ouvrir une requête filtrée sur la valeur sélectionnée
+Select a hit first	Sélectionnez d’abord un résultat

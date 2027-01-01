@@ -403,3 +403,11 @@ Preset name:	Name der Voreinstellung:
 Manage presets…	Voreinstellungen verwalten…
 Select a preset	Voreinstellung auswählen
 Filter preset saved: 	Filtervoreinstellung gespeichert: 
+Contains	Enthält
+Exact	Exakt
+Starts with	Beginnt mit
+Ends with	Endet mit
+Match	Übereinstimmung
+Open Filtered Query	Gefilterte Abfrage öffnen
+Open a query filtered to the selected value	Abfrage gefiltert auf den ausgewählten Wert öffnen
+Select a hit first	Wählen Sie zuerst einen Treffer aus

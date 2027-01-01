@@ -37,6 +37,8 @@ public final class DataSearchDialog extends JDialog {
     private final JComboBox<DbConnectionInfo> connectionCombo = new JComboBox<>();
     private final JTextField searchField = new JTextField(22);
     private final JTextField tableFilter = new JTextField(14);
+    private final JComboBox<String> modeCombo = new JComboBox<>(new String[]{
+            DbI18n.tr("Contains"), DbI18n.tr("Exact"), DbI18n.tr("Starts with"), DbI18n.tr("Ends with")});
     private final JSpinner maxHits = new JSpinner(new SpinnerNumberModel(200, 10, 5000, 50));
     private final HitModel model = new HitModel();
     private final JTable table = new JTable(model);
@@ -81,6 +83,9 @@ public final class DataSearchDialog extends JDialog {
         controls.add(connectionCombo);
         controls.add(DbUi.mutedLabel("Text"));
         controls.add(searchField);
+        controls.add(DbUi.mutedLabel("Match"));
+        modeCombo.setPreferredSize(new Dimension(110, 28));
+        controls.add(modeCombo);
         controls.add(DbUi.mutedLabel("Table"));
         controls.add(tableFilter);
         controls.add(DbUi.mutedLabel("Max hits"));
@@ -113,6 +118,8 @@ public final class DataSearchDialog extends JDialog {
         footer.add(status, BorderLayout.WEST);
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
         buttons.setOpaque(false);
+        buttons.add(DbUi.button("Open Filtered Query", DbIcons.Kind.QUERY,
+                "Open a query filtered to the selected value", this::openFilteredSelected));
         buttons.add(DbUi.button("Preview Table", DbIcons.Kind.TABLE, "Open table preview", this::openSelected));
         buttons.add(DbUi.button("Close", null, null, this::dispose));
         footer.add(buttons, BorderLayout.EAST);
@@ -145,6 +152,12 @@ public final class DataSearchDialog extends JDialog {
         }
         String tfilter = tableFilter.getText();
         int max = (Integer) maxHits.getValue();
+        DataSearchService.MatchMode mode = switch (modeCombo.getSelectedIndex()) {
+            case 1 -> DataSearchService.MatchMode.EXACT;
+            case 2 -> DataSearchService.MatchMode.STARTS_WITH;
+            case 3 -> DataSearchService.MatchMode.ENDS_WITH;
+            default -> DataSearchService.MatchMode.CONTAINS;
+        };
         searchButton.setEnabled(false);
         status("Searching…");
         new SwingWorker<List<DataSearchService.Hit>, Void>() {
@@ -152,7 +165,7 @@ public final class DataSearchDialog extends JDialog {
             protected List<DataSearchService.Hit> doInBackground() {
                 JdbcSession session = shell.ensureConnected(info.id());
                 lastSession = session;
-                return DataSearchService.search(session, text, tfilter, max);
+                return DataSearchService.search(session, text, tfilter, max, mode);
             }
 
             @Override
@@ -179,6 +192,24 @@ public final class DataSearchDialog extends JDialog {
         DataSearchService.Hit hit = model.hits.get(table.convertRowIndexToModel(row));
         dispose();
         shell.runTablePreview(lastSession, hit.tableInfo());
+    }
+
+    private void openFilteredSelected() {
+        int row = table.getSelectedRow();
+        if (row < 0 || lastSession == null) {
+            status("Select a hit first");
+            return;
+        }
+        DataSearchService.Hit hit = model.hits.get(table.convertRowIndexToModel(row));
+        JdbcSession session = lastSession;
+        String qualified = (hit.schema() == null || hit.schema().isBlank()
+                ? "" : session.quoteIdentifier(hit.schema()) + ".")
+                + session.quoteIdentifier(hit.table());
+        String sql = "SELECT * FROM " + qualified + " WHERE "
+                + session.quoteIdentifier(hit.column()) + " = "
+                + net.thevpc.dbclient.core.sql.SqlVariables.literal(hit.value()) + ";";
+        shell.openSqlEditor("Search: " + hit.table() + "." + hit.column(), sql, session);
+        dispose();
     }
 
     private static final class HitModel extends AbstractTableModel {
