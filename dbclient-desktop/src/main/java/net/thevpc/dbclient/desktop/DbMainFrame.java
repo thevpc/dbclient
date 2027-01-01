@@ -482,6 +482,17 @@ public final class DbMainFrame extends JFrame implements DbShell {
         }
         view.add(layoutMenu);
         view.addSeparator();
+        JCheckBoxMenuItem wrapItem = new JCheckBoxMenuItem(DbI18n.tr("Wrap Long Lines"));
+        wrapItem.setSelected(config.editorLineWrap());
+        wrapItem.addActionListener(e -> {
+            config.editorLineWrap(wrapItem.isSelected());
+            for (SqlEditorPanel p : headers.keySet()) {
+                p.setLineWrap(wrapItem.isSelected());
+            }
+            status("Line wrap: " + (wrapItem.isSelected() ? "on" : "off"));
+        });
+        view.add(wrapItem);
+        view.addSeparator();
         sidebarItem = new JCheckBoxMenuItem("Show Sidebar");
         sidebarItem.setSelected(config.sidebarVisible());
         sidebarItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_B, menuMask()));
@@ -995,6 +1006,7 @@ public final class DbMainFrame extends JFrame implements DbShell {
         for (SqlEditorPanel p : headers.keySet()) {
             p.refreshConnections();
             p.applyResultLayout();
+            p.setLineWrap(config.editorLineWrap());
         }
         onThemeChanged();
     }

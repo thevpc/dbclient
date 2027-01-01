@@ -387,6 +387,12 @@ public final class SqlEditorPanel extends JPanel {
         findField.selectAll();
     }
 
+    /** Applies editor line-wrap behavior immediately (used by settings/menu toggles). */
+    public void setLineWrap(boolean wrap) {
+        editor.setLineWrap(wrap);
+        editor.setWrapStyleWord(wrap);
+    }
+
     public void hideFindBar() {
         findBar.setVisible(false);
         editor.requestFocusInWindow();
