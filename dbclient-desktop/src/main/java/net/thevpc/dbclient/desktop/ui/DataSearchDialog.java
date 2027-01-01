@@ -118,6 +118,8 @@ public final class DataSearchDialog extends JDialog {
         footer.add(status, BorderLayout.WEST);
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
         buttons.setOpaque(false);
+        buttons.add(DbUi.button("Open Hits as Result", DbIcons.Kind.TABLE,
+                "Open all search hits in a result grid", this::openHitsAsResult));
         buttons.add(DbUi.button("Open Filtered Query", DbIcons.Kind.QUERY,
                 "Open a query filtered to the selected value", this::openFilteredSelected));
         buttons.add(DbUi.button("Preview Table", DbIcons.Kind.TABLE, "Open table preview", this::openSelected));
@@ -192,6 +194,17 @@ public final class DataSearchDialog extends JDialog {
         DataSearchService.Hit hit = model.hits.get(table.convertRowIndexToModel(row));
         dispose();
         shell.runTablePreview(lastSession, hit.tableInfo());
+    }
+
+    private void openHitsAsResult() {
+        if (lastSession == null || model.hits.isEmpty()) {
+            status(DbI18n.tr("No hits to open"));
+            return;
+        }
+        String query = searchField.getText() == null ? "" : searchField.getText().trim();
+        shell.openResult("Search: " + query, lastSession,
+                net.thevpc.dbclient.core.session.DataSearchService.toResultSet(new ArrayList<>(model.hits)));
+        dispose();
     }
 
     private void openFilteredSelected() {

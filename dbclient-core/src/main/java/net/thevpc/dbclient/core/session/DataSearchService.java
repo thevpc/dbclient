@@ -95,6 +95,23 @@ public final class DataSearchService {
         return hits;
     }
 
+    /** Converts search hits into a result grid. */
+    public static QueryResultSet toResultSet(List<Hit> hits) {
+        List<ResultColumn> cols = List.of(
+                new ResultColumn("Schema", "Schema", "VARCHAR", Types.VARCHAR, 0, 0, true, null),
+                new ResultColumn("Table", "Table", "VARCHAR", Types.VARCHAR, 0, 0, true, null),
+                new ResultColumn("Column", "Column", "VARCHAR", Types.VARCHAR, 0, 0, true, null),
+                new ResultColumn("Value", "Value", "VARCHAR", Types.VARCHAR, 0, 0, true, null));
+        List<Object[]> rows = new ArrayList<>();
+        if (hits != null) {
+            for (Hit h : hits) {
+                rows.add(new Object[]{h.schema() == null ? "" : h.schema(), h.table(),
+                        h.column(), h.value()});
+            }
+        }
+        return QueryResultSet.rows("Data search", cols, rows, false, 0);
+    }
+
     private static String escapeLike(String text) {
         return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }

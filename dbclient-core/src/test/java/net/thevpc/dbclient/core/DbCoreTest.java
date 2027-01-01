@@ -1324,4 +1324,26 @@ class DbCoreTest {
             assertEquals("only", q2.lastResult().value(0, 0));
         }
     }
+
+    @Test
+    void dataSearchHitsConvertToResultSet() throws Exception {
+        DbClientRegistry registry = new DbClientRegistry();
+        new CoreDbPlugin().init(new DbClientContext(registry, new DbConfig(null)));
+        DbDriverManager dm = new DbDriverManager(registry);
+        DbConnectionInfo info = new DbConnectionInfo("hsearchgrid", "H2 Search Grid", "h2",
+                "jdbc:h2:mem:dbclient_search_grid;DB_CLOSE_DELAY=-1", "sa", "", true, false, "blue");
+        try (JdbcSession session = JdbcSession.open(info, dm)) {
+            var setup = session.executeScript("create table search_people(name varchar(40)); insert into search_people values ('Ada'),('Linus');", 10, 10);
+            assertTrue(setup.success(), setup::error);
+            var hits = net.thevpc.dbclient.core.session.DataSearchService.search(session, "Ada", null, 20);
+            assertEquals(1, hits.size());
+            QueryResultSet rs = net.thevpc.dbclient.core.session.DataSearchService.toResultSet(hits);
+            assertEquals(4, rs.columnCount());
+            assertEquals(1, rs.rowCount());
+            assertEquals("PUBLIC", rs.value(0, 0));
+            assertEquals("SEARCH_PEOPLE", rs.value(0, 1));
+            assertEquals("NAME", rs.value(0, 2));
+            assertEquals("Ada", rs.value(0, 3));
+        }
+    }
 }
