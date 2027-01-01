@@ -8,8 +8,15 @@ import net.thevpc.dbclient.desktop.DbDesktopContext;
 import net.thevpc.dbclient.desktop.api.DbActionContext;
 import net.thevpc.dbclient.desktop.api.DbDesktopPlugin;
 import net.thevpc.dbclient.desktop.api.DbExplorerAction;
+import net.thevpc.dbclient.desktop.api.DbResultViewProvider;
+import net.thevpc.dbclient.desktop.api.DbSqlActionContext;
+import net.thevpc.dbclient.desktop.api.DbSqlEditorAction;
 import net.thevpc.dbclient.desktop.api.DbWorkspaceAction;
 
+import javax.swing.JComponent;
+import javax.swing.JTextArea;
+import java.awt.BorderLayout;
+import java.awt.Font;
 import java.awt.Toolkit;
 import java.awt.datatransfer.StringSelection;
 import java.io.IOException;
@@ -48,18 +55,64 @@ public final class HelloPlugin implements DbDesktopPlugin {
 
     @Override
     public String description() {
-        return "Example plugin: Markdown result exporter, explorer copy action and a Tools menu action";
+        return "Example plugin: Markdown exporter, demo driver provider, custom result view, explorer/editor/workspace actions";
     }
 
     @Override
     public void init(DbClientContext context) {
         context.registry().register(DbResultExporter.class, new MarkdownExporter());
+        context.registry().register(net.thevpc.dbclient.core.spi.DbDriverProvider.class, new DemoDriverProvider());
     }
 
     @Override
     public void initDesktop(DbDesktopContext context) {
         context.registry().register(DbExplorerAction.class, new CopyQualifiedNameAction());
         context.registry().register(DbWorkspaceAction.class, new HelloWorkspaceAction());
+        context.registry().register(DbSqlEditorAction.class, new OpenSelectionAction());
+        context.registry().register(DbResultViewProvider.class, new SummaryViewProvider());
+    }
+
+
+    /**
+     * Demonstrates contributing a JDBC driver provider from an external plugin. It wraps the
+     * bundled H2 driver under a distinct provider id and connection URL so it appears in the
+     * driver list and Driver Manager without modifying dbclient itself.
+     */
+    public static final class DemoDriverProvider implements net.thevpc.dbclient.core.spi.DbDriverProvider {
+        @Override
+        public String id() {
+            return "h2-demo";
+        }
+
+        @Override
+        public String name() {
+            return "H2 (Example Plugin)";
+        }
+
+        @Override
+        public String driverClassName() {
+            return "org.h2.Driver";
+        }
+
+        @Override
+        public String category() {
+            return "Embedded";
+        }
+
+        @Override
+        public String sampleUrl() {
+            return "jdbc:h2:mem:demo_plugin;DB_CLOSE_DELAY=-1";
+        }
+
+        @Override
+        public String urlTemplate() {
+            return "jdbc:h2:mem:{database};DB_CLOSE_DELAY=-1";
+        }
+
+        @Override
+        public int order() {
+            return 900;
+        }
     }
 
     /** Exports a result grid as a GitHub-flavored Markdown table. */
@@ -157,6 +210,77 @@ public final class HelloPlugin implements DbDesktopPlugin {
             String name = context.table().qualifiedName();
             Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(name), null);
             context.shell().status("Copied " + name + " to clipboard");
+        }
+    }
+
+    /** SQL editor action: opens the current selection in a new editor tab. */
+    public static final class OpenSelectionAction implements DbSqlEditorAction {
+        @Override
+        public String id() {
+            return "dbclient.example.open-selection";
+        }
+
+        @Override
+        public String label() {
+            return "Open Selection in New Tab";
+        }
+
+        @Override
+        public String iconKey() {
+            return "open";
+        }
+
+        @Override
+        public int order() {
+            return 50;
+        }
+
+        @Override
+        public boolean isEnabled(DbSqlActionContext context) {
+            return context != null && context.selectedSql() != null && !context.selectedSql().isBlank();
+        }
+
+        @Override
+        public void run(DbSqlActionContext context) {
+            context.shell().openSqlEditor(null, context.selectedSql(), context.session());
+        }
+    }
+
+    /** Custom result view tab: shows a compact summary of the result shape and columns. */
+    public static final class SummaryViewProvider implements DbResultViewProvider {
+        @Override
+        public String id() {
+            return "dbclient.example.summary-view";
+        }
+
+        @Override
+        public String label() {
+            return "Summary (plugin)";
+        }
+
+        @Override
+        public int order() {
+            return 80;
+        }
+
+        @Override
+        public JComponent createView(net.thevpc.dbclient.desktop.api.DbShell shell,
+                                     net.thevpc.dbclient.core.session.JdbcSession session,
+                                     QueryResultSet result) {
+            StringBuilder sb = new StringBuilder();
+            sb.append("Rows: ").append(result.rowCount()).append("\n");
+            sb.append("Columns: ").append(result.columnCount()).append("\n");
+            sb.append("Duration: ").append(result.durationMs()).append(" ms\n");
+            sb.append("Truncated: ").append(result.truncated()).append("\n\n");
+            for (ResultColumn c : result.columns()) {
+                sb.append("- ").append(c.label()).append(" : ").append(c.displayType()).append("\n");
+            }
+            JTextArea area = new JTextArea(sb.toString());
+            area.setEditable(false);
+            area.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+            javax.swing.JPanel p = new javax.swing.JPanel(new BorderLayout());
+            p.add(new javax.swing.JScrollPane(area), BorderLayout.CENTER);
+            return p;
         }
     }
 
