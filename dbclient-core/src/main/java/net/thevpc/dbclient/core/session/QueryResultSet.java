@@ -85,6 +85,31 @@ public final class QueryResultSet {
         return col >= 0 && col < r.length ? r[col] : null;
     }
 
+    /** Returns a new result containing only the selected column indexes (with all rows). */
+    public QueryResultSet withColumns(int[] columnIndexes) {
+        if (columnIndexes == null || columnIndexes.length == 0) {
+            return new QueryResultSet(statement, resultSet, List.of(), List.of(), updateCount, truncated, durationMs, message);
+        }
+        java.util.List<ResultColumn> newColumns = new java.util.ArrayList<>();
+        for (int i : columnIndexes) {
+            if (i >= 0 && i < columns.size()) {
+                newColumns.add(columns.get(i));
+            }
+        }
+        java.util.List<Object[]> newRows = new java.util.ArrayList<>(rows.size());
+        for (Object[] row : rows) {
+            Object[] copy = new Object[newColumns.size()];
+            for (int c = 0; c < columnIndexes.length && c < newColumns.size(); c++) {
+                int idx = columnIndexes[c];
+                if (idx >= 0 && idx < row.length) {
+                    copy[c] = row[idx];
+                }
+            }
+            newRows.add(copy);
+        }
+        return new QueryResultSet(statement, resultSet, newColumns, newRows, updateCount, truncated, durationMs, message);
+    }
+
     /** Returns a new result containing only the given row indexes, preserving their order. */
     public QueryResultSet subset(int[] rowIndexes) {
         if (rowIndexes == null || rowIndexes.length == 0) {
