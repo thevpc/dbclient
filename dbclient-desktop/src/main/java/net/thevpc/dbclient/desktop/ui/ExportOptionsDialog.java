@@ -40,6 +40,9 @@ public final class ExportOptionsDialog extends JDialog {
     private final JTextField nullTextField = new JTextField(10);
     private final JComboBox<String> delimiterCombo = new JComboBox<>(new String[]{"Comma (,)", "Semicolon (;)", "Tab", "Pipe (|)"});
     private final JLabel delimiterLabel = DbUi.mutedLabel("Delimiter");
+    private final JComboBox<String> encodingCombo = new JComboBox<>(new String[]{
+            "UTF-8", "ISO-8859-1", "windows-1252", "UTF-16", "UTF-16LE", "UTF-16BE"});
+    private final JLabel encodingLabel = DbUi.mutedLabel("Encoding");
     private Spec spec;
 
     public ExportOptionsDialog(Window owner, QueryResultSet result, List<DbResultExporter> exporters) {
@@ -109,6 +112,9 @@ public final class ExportOptionsDialog extends JDialog {
         nullTextField.setText("");
         nullTextField.setPreferredSize(new Dimension(100, 26));
         options.add(nullTextField);
+        options.add(encodingLabel);
+        encodingCombo.setPreferredSize(new Dimension(120, 26));
+        options.add(encodingCombo);
         gc.gridx = 0;
         gc.gridy = 2;
         gc.gridwidth = 2;
@@ -134,6 +140,9 @@ public final class ExportOptionsDialog extends JDialog {
         boolean csv = exp != null && ("csv".equals(exp.id()) || "tsv".equals(exp.id()));
         delimiterLabel.setVisible(csv);
         delimiterCombo.setVisible(csv);
+        boolean textFormat = exp == null || List.of("csv", "tsv", "json", "xml", "tson", "sql").contains(exp.id());
+        encodingLabel.setVisible(textFormat);
+        encodingCombo.setVisible(textFormat);
         headerCheck.setEnabled(exp == null || !"sql".equals(exp.id()));
     }
 
@@ -159,6 +168,8 @@ public final class ExportOptionsDialog extends JDialog {
             default -> ",";
         };
         options.put("delimiter", delimiter);
+        Object enc = encodingCombo.getSelectedItem();
+        options.put("encoding", enc == null ? "UTF-8" : enc.toString());
         spec = new Spec(exp, selected, options);
         dispose();
     }

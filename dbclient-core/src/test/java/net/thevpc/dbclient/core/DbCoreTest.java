@@ -766,4 +766,39 @@ class DbCoreTest {
         assertEquals(2, note.distinctCount());
         assertFalse(note.numeric());
     }
+
+    @Test
+    void exportersHonorEncodingOption() throws Exception {
+        List<net.thevpc.dbclient.core.session.ResultColumn> cols = List.of(
+                new net.thevpc.dbclient.core.session.ResultColumn("Prénom", "Prénom", "VARCHAR", java.sql.Types.VARCHAR, 30, 0, true, null));
+        List<Object[]> rows = new java.util.ArrayList<>();
+        rows.add(new Object[]{"Élodie"});
+        QueryResultSet result = QueryResultSet.rows("select 1", cols, rows, false, 1);
+        var csv = net.thevpc.dbclient.core.spi.ResultExporters.builtins().stream()
+                .filter(e -> e.id().equals("csv")).findFirst().orElseThrow();
+        Path latin1 = Files.createTempFile("dbclient-export-", ".csv");
+        csv.export(result, latin1, Map.of("encoding", "ISO-8859-1"));
+        byte[] bytes = Files.readAllBytes(latin1);
+        String decoded = new String(bytes, java.nio.charset.Charset.forName("ISO-8859-1"));
+        assertTrue(decoded.contains("Prénom"));
+        assertTrue(decoded.contains("Élodie"));
+        // UTF-8 would encode É as two bytes; Latin-1 must encode it as one 0xC9 byte
+        assertTrue(decoded.contains("É"));
+        boolean hasUtf8C3 = false;
+        for (byte b : bytes) {
+            if ((b & 0xFF) == 0xC3) {
+                hasUtf8C3 = true;
+                break;
+            }
+        }
+        assertFalse(hasUtf8C3);
+
+        var xml = net.thevpc.dbclient.core.spi.ResultExporters.builtins().stream()
+                .filter(e -> e.id().equals("xml")).findFirst().orElseThrow();
+        Path xmlOut = Files.createTempFile("dbclient-export-", ".xml");
+        xml.export(result, xmlOut, Map.of("encoding", "UTF-16"));
+        String xmlText = Files.readString(xmlOut, java.nio.charset.StandardCharsets.UTF_16);
+        assertTrue(xmlText.contains("encoding=\"UTF-16\""));
+        assertTrue(xmlText.contains("Élodie"));
+    }
 }

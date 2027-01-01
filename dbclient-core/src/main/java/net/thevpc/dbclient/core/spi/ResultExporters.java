@@ -10,12 +10,14 @@ import net.thevpc.nuts.elem.NObjectElementBuilder;
 
 import java.io.BufferedWriter;
 import java.io.IOException;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.temporal.TemporalAccessor;
 import java.util.Base64;
 import java.util.List;
+import java.util.Map;
 
 /** Built-in result exporters (CSV, TSV, JSON, SQL INSERT). */
 public final class ResultExporters {
@@ -26,6 +28,15 @@ public final class ResultExporters {
         return List.of(new CsvExporter("csv", "CSV (comma separated)", "csv", ","),
                 new CsvExporter("tsv", "TSV (tab separated)", "tsv", "\t"),
                 new JsonExporter(), new XmlExporter(), new TsonExporter(), new SqlInsertExporter());
+    }
+
+    /** Resolves the text encoding option ({@code encoding}) or defaults to UTF-8. */
+    public static Charset charset(Map<String, Object> options) {
+        Object enc = options == null ? null : options.get("encoding");
+        if (enc == null || enc.toString().isBlank()) {
+            return StandardCharsets.UTF_8;
+        }
+        return Charset.forName(enc.toString().trim());
     }
 
     private static final class CsvExporter implements DbResultExporter {
@@ -72,7 +83,7 @@ public final class ResultExporters {
                     ? d : sep;
             boolean includeHeader = !(options != null && options.get("includeHeader") instanceof Boolean b && !b);
             String nullText = options != null && options.get("nullText") instanceof String nt ? nt : "";
-            try (BufferedWriter w = Files.newBufferedWriter(target, StandardCharsets.UTF_8)) {
+            try (BufferedWriter w = Files.newBufferedWriter(target, charset(options))) {
                 List<ResultColumn> cols = result.columns();
                 if (includeHeader) {
                     for (int c = 0; c < cols.size(); c++) {
@@ -120,6 +131,11 @@ public final class ResultExporters {
 
         @Override
         public void export(QueryResultSet result, Path target) throws IOException {
+            export(result, target, Map.of());
+        }
+
+        @Override
+        public void export(QueryResultSet result, Path target, Map<String, Object> options) throws IOException {
             List<ResultColumn> cols = result.columns();
             StringBuilder sb = new StringBuilder();
             sb.append("[\n");
@@ -149,7 +165,7 @@ public final class ResultExporters {
                 sb.append('\n');
             }
             sb.append("]\n");
-            Files.writeString(target, sb.toString(), StandardCharsets.UTF_8);
+            Files.writeString(target, sb.toString(), charset(options));
         }
     }
 
@@ -176,9 +192,15 @@ public final class ResultExporters {
 
         @Override
         public void export(QueryResultSet result, Path target) throws IOException {
+            export(result, target, Map.of());
+        }
+
+        @Override
+        public void export(QueryResultSet result, Path target, Map<String, Object> options) throws IOException {
+            Charset cs = charset(options);
             List<ResultColumn> cols = result.columns();
             StringBuilder sb = new StringBuilder();
-            sb.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<result>\n");
+            sb.append("<?xml version=\"1.0\" encoding=\"").append(cs.name()).append("\"?>\n<result>\n");
             for (Object[] row : result.rows()) {
                 sb.append("  <row>\n");
                 for (int c = 0; c < cols.size(); c++) {
@@ -193,7 +215,7 @@ public final class ResultExporters {
                 sb.append("  </row>\n");
             }
             sb.append("</result>\n");
-            Files.writeString(target, sb.toString(), StandardCharsets.UTF_8);
+            Files.writeString(target, sb.toString(), cs);
         }
 
         private static String xmlName(String s) {
@@ -241,6 +263,11 @@ public final class ResultExporters {
 
         @Override
         public void export(QueryResultSet result, Path target) throws IOException {
+            export(result, target, Map.of());
+        }
+
+        @Override
+        public void export(QueryResultSet result, Path target, Map<String, Object> options) throws IOException {
             NArrayElementBuilder cols = NElement.ofArrayBuilder();
             NArrayElementBuilder types = NElement.ofArrayBuilder();
             for (ResultColumn c : result.columns()) {
@@ -265,7 +292,7 @@ public final class ResultExporters {
             String text = NElementWriter.ofTson()
                     .formatter(NElementFormatter.ofPretty())
                     .formatPlain(root.build());
-            Files.writeString(target, text, StandardCharsets.UTF_8);
+            Files.writeString(target, text, charset(options));
         }
 
         private static NElement tsonValue(Object v) {
@@ -320,6 +347,11 @@ public final class ResultExporters {
 
         @Override
         public void export(QueryResultSet result, Path target) throws IOException {
+            export(result, target, Map.of());
+        }
+
+        @Override
+        public void export(QueryResultSet result, Path target, Map<String, Object> options) throws IOException {
             List<ResultColumn> cols = result.columns();
             String table = cols.isEmpty() || cols.get(0).tableName() == null || cols.get(0).tableName().isBlank()
                     ? "result_rows" : cols.get(0).tableName();
@@ -342,7 +374,7 @@ public final class ResultExporters {
                 }
                 sb.append(");\n");
             }
-            Files.writeString(target, sb.toString(), StandardCharsets.UTF_8);
+            Files.writeString(target, sb.toString(), charset(options));
         }
     }
 
