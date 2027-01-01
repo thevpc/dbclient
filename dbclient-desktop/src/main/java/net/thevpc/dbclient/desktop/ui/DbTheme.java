@@ -25,6 +25,7 @@ public final class DbTheme {
     public static final String SYSTEM = "system";
     public static final String LIGHT = "light";
     public static final String DARK = "dark";
+    public static final String CONTRAST = "contrast";
 
     public record Palette(
             Color canvas, Color surface, Color surfaceRaised, Color surfaceSunken,
@@ -46,6 +47,13 @@ public final class DbTheme {
             c(0x02, 0x84, 0xC7), c(0x03, 0x69, 0xA1), c(0x07, 0x59, 0x8F), c(0x02, 0x84, 0xC7, 18), c(0xFF, 0xFF, 0xFF),
             c(0x05, 0x96, 0x69), c(0xD9, 0x77, 0x06), c(0xDC, 0x26, 0x26), c(0x25, 0x63, 0xEB),
             c(0xD9, 0xEC, 0xFB), c(0xF6, 0xF9, 0xFC));
+
+    private static final Palette HIGH_CONTRAST = new Palette(
+            c(0x00, 0x00, 0x00), c(0x08, 0x08, 0x08), c(0x16, 0x16, 0x16), c(0x00, 0x00, 0x00),
+            c(0x80, 0x80, 0x80), c(0xFF, 0xFF, 0x00), c(0xFF, 0xFF, 0xFF), c(0xE6, 0xE6, 0xE6), c(0xBD, 0xBD, 0xBD),
+            c(0xFF, 0xFF, 0x00), c(0xFF, 0xFF, 0x66), c(0xCC, 0xCC, 0x00), c(0x33, 0x33, 0x00), c(0x00, 0x00, 0x00),
+            c(0x00, 0xFF, 0x7F), c(0xFF, 0xD7, 0x00), c(0xFF, 0x44, 0x44), c(0x00, 0xFF, 0xFF),
+            c(0x00, 0x5A, 0x9E), c(0x10, 0x10, 0x10));
 
     private static final List<Runnable> LISTENERS = new CopyOnWriteArrayList<>();
     private static volatile String currentPreference = SYSTEM;
@@ -75,17 +83,21 @@ public final class DbTheme {
     public static void apply(String preference, float requestedScale, Window window) {
         String pref = preference == null || preference.isBlank() ? SYSTEM : preference.trim().toLowerCase(Locale.ROOT);
         fontScale = requestedScale <= 0 ? detectSystemScale() : Math.max(0.75f, Math.min(3f, requestedScale));
+        boolean contrast = pref.equals(CONTRAST);
         String resolved = pref;
         if (pref.equals(SYSTEM)) {
             resolved = systemPrefersDark() ? DARK : LIGHT;
-        } else if (!pref.equals(LIGHT) && !pref.equals(DARK)) {
+        } else if (!pref.equals(LIGHT) && !pref.equals(DARK) && !contrast) {
             resolved = pref.contains("dark") || pref.contains("darcula") ? DARK : LIGHT;
         }
-        boolean wantDark = resolved.equals(DARK);
+        boolean wantDark = contrast || resolved.equals(DARK);
         DbFonts.install();
         FlatLaf.setPreferredFontFamily(DbFonts.UI);
         FlatLaf.setPreferredMonospacedFontFamily(DbFonts.MONO);
-        if (wantDark) {
+        if (contrast) {
+            FlatDarkLaf.setup();
+            active = HIGH_CONTRAST;
+        } else if (wantDark) {
             FlatDarkLaf.setup();
             active = GRAPHITE;
         } else {

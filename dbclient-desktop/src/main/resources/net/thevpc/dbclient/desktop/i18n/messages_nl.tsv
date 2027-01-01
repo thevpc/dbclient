@@ -1,0 +1,331 @@
+# dbclient UI translations
+About dbclient	Over dbclient
+Add	Toevoegen
+Add coordinate	Coördinaat toevoegen
+All	Alle
+Allow remote connections (-tcpAllowOthers)	Externe verbindingen toestaan (-tcpAllowOthers)
+Apply	Toepassen
+Auto	Auto
+Auto-commit	Automatisch vastleggen
+Browse…	Bladeren…
+Build URL	URL opbouwen
+Cancel	Annuleren
+Clear History	Geschiedenis wissen
+Clear Recent Files	Recente bestanden wissen
+Close	Sluiten
+Columns	Kolommen
+Commit	Vastleggen
+Committed	Vastgelegd
+Configured external coordinates	Geconfigureerde externe coördinaten
+Connect	Verbinden
+Connect to a database	Verbinding maken met een database
+Connection	Verbinding
+Connections	Verbindingen
+Copy	Kopiëren
+Copy cell	Cel kopiëren
+Copy column name	Kolomnaam kopiëren
+Copy qualified name	Gekwalificeerde naam kopiëren
+Copy with headers	Met koppen kopiëren
+Cut	Knippen
+Dark theme	Donker thema
+Database	Database
+Default	Standaard
+Default (driver)	Standaard (stuurprogramma)
+Delete Connection	Verbinding verwijderen
+Delete Line	Regel verwijderen
+Delete Row	Rij verwijderen
+Disable	Uitschakelen
+Disabled plugins	Uitgeschakelde plugins
+Disconnect	Verbreken
+Driver	Stuurprogramma
+Duplicate Line / Selection	Regel / selectie dupliceren
+Edit	Bewerken
+Edit Connection	Verbinding bewerken
+Edit Connection…	Verbinding bewerken…
+Edit Row	Rij bewerken
+Edit connection	Verbinding bewerken
+Edit row…	Rij bewerken…
+Editor	Editor
+Editor font size	Grootte editorlettertype
+Embedded Server Manager	Ingebouwd serverbeheer
+Enable	Inschakelen
+Error	Fout
+Executed queries will appear here	Uitgevoerde query's verschijnen hier
+Exit	Afsluiten
+Explain Plan	Plan uitleggen
+Explain plan is not supported for 	Plan uitleggen wordt niet ondersteund voor 
+Export Result…	Resultaat exporteren…
+Export all rows…	Alle rijen exporteren…
+Export selected rows…	Geselecteerde rijen exporteren…
+Extra properties	Extra eigenschappen
+File	Bestand
+Find	Zoeken
+Find Next	Volgende
+Find Previous	Vorige
+Find…	Zoeken…
+First row contains column names	Eerste rij bevat kolomnamen
+Follow system theme	Systeemthema volgen
+Format	Formaat
+Format SQL	SQL formatteren
+Format options	Formaatopties
+Header	Kop
+Help	Help
+Host	Host
+Import	Importeren
+Import Data	Gegevens importeren
+Import Data…	Gegevens importeren…
+Import data into a table	Gegevens in een tabel importeren
+Insert	Invoegen
+Insert Row	Rij invoegen
+Insert row…	Rij invoegen…
+Isolation	Isolatie
+JDBC URL	JDBC-URL
+Keyboard Shortcuts	Sneltoetsen
+Keyboard shortcuts	Sneltoetsen
+Language	Taal
+Language saved. Restart dbclient to apply the new language.	Taal opgeslagen. Herstart dbclient om de nieuwe taal toe te passen.
+Light theme	Licht thema
+Load failed	Laden mislukt
+Load more	Meer laden
+Load more failed	Meer laden mislukt
+Login timeout (s)	Login-time-out (s)
+Match case	Hoofdlettergevoelig
+Max hits	Max. treffers
+Maximum result rows	Maximale resultaatrijen
+Messages	Berichten
+NULL	NULL
+Name	Naam
+New Connection	Nieuwe verbinding
+New Connection…	Nieuwe verbinding…
+New SQL Editor	Nieuwe SQL-editor
+Next	Volgende
+No recent files	Geen recente bestanden
+No saved connections yet	Nog geen opgeslagen verbindingen
+Nullable	Nullable
+Omit column	Kolom weglaten
+Open SQL File…	SQL-bestand openen…
+Open in Editor	In editor openen
+Options	Opties
+Password	Wachtwoord
+Paste	Plakken
+Plugins	Plugins
+Plugins…	Plugins…
+Port	Poort
+Preview Table	Tabel bekijken
+Preview rows (100)	Rijen bekijken (100)
+Previous	Vorige
+Query	Query
+Query History	Querygeschiedenis
+Query History…	Querygeschiedenis…
+Query failed	Query mislukt
+Query history	Querygeschiedenis
+Query timeout (seconds)	Query-time-out (seconden)
+Read-only	Alleen lezen
+Ready	Gereed
+Recent Files	Recente bestanden
+Recent connections	Recente verbindingen
+Redo	Opnieuw
+Refresh	Vernieuwen
+Refresh Connections	Verbindingen vernieuwen
+Refresh schema	Schema vernieuwen
+Reload	Herladen
+Remarks	Opmerkingen
+Remove	Verwijderen
+Replace	Vervangen
+Replace…	Vervangen…
+Restore open SQL tabs on startup	Open SQL-tabs bij opstarten herstellen
+Rollback	Terugdraaien
+Rolled back	Teruggedraaid
+Run	Uitvoeren
+Run Selection	Selectie uitvoeren
+SQL Editor	SQL-editor
+Sample	Voorbeeld
+Save	Opslaan
+Save & Connect	Opslaan & Verbinden
+Save As…	Opslaan als…
+Save once and reconnect any time. JDBC drivers are resolved by Nuts on demand.	Eenmaal opslaan en altijd opnieuw verbinden. JDBC-drivers worden door Nuts op aanvraag opgelost.
+Search	Zoeken
+Search Data	Gegevens zoeken
+Search Data…	Gegevens zoeken…
+Search data across tables	Gegevens in tabellen zoeken
+Select All	Alles selecteren
+Select Line	Regel selecteren
+Select Statement	Instructie selecteren
+Selection	Selectie
+Server	Server
+Server Manager	Serverbeheer
+Server Manager…	Serverbeheer…
+Session	Sessie
+Settings	Instellingen
+Settings…	Instellingen…
+Show Sidebar	Zijbalk tonen
+Show structure…	Structuur tonen…
+Size	Grootte
+Start PG Server	PG-server starten
+Start TCP Server	TCP-server starten
+Start Web Console	Webconsole starten
+Statement	Instructie
+Stop	Stoppen
+Stopped	Gestopt
+Structure - 	Structuur - 
+Structure of 	Structuur van 
+Tab size	Tabgrootte
+Table	Tabel
+Test	Testen
+Text	Tekst
+Theme	Thema
+Toggle Comment	Opmerking omschakelen
+Tools	Extra
+Transaction committed	Transactie vastgelegd
+Transaction rolled back	Transactie teruggedraaid
+Treat empty values as NULL	Lege waarden als NULL behandelen
+Type	Type
+Undo	Ongedaan maken
+User	Gebruiker
+View	Weergave
+View cell…	Cel bekijken…
+Warnings / load messages	Waarschuwingen / laadberichten
+Welcome	Welkom
+Workspace	Werkruimte
+Wrap long lines	Lange regels terugloop
+Advanced Filter	Geavanceerd filter
+Group / Pivot	Groeperen / Draaitabel
+Dump / Restore	Back-up / Herstel
+Scheduled Tasks	Geplande taken
+Driver Manager	Stuurprogrammabeheer
+SQL Lint	SQL-analyse
+Parameterized SQL Preview	Voorbeeld van geparametriseerde SQL
+New Table	Nieuwe tabel
+Catalog	Catalogus
+Install	Installeren
+Run Now	Nu uitvoeren
+Save Task	Taak opslaan
+New	Nieuw
+Enabled	Ingeschakeld
+Interval (seconds)	Interval (seconden)
+SQL script	SQL-script
+Run log	Uitvoerlogboek
+Proxy	Proxy
+Result layout	Resultaatindeling
+Result Layout	Resultaatindeling
+Below editor	Onder de editor
+Right of editor	Rechts van de editor
+Tabbed with editor	Als tabblad naast de editor
+Connection pool	Verbindingspool
+Reuse pooled JDBC connections	JDBC-verbindingen uit de pool hergebruiken
+Apply Filter	Filter toepassen
+Add Condition	Voorwaarde toevoegen
+Clear All	Alles wissen
+Show DDL…	DDL tonen…
+Copy name	Naam kopiëren
+Copy DDL	DDL kopiëren
+Test Load	Laden testen
+Copy Coordinates	Coördinaten kopiëren
+Copy Driver Class	Stuurprogrammaklasse kopiëren
+Driver details	Stuurprogrammadetails
+Available in catalog	Beschikbaar in catalogus
+Add Column	Kolom toevoegen
+Add Selection to SQL Bookmarks…	Selectie toevoegen aan SQL-bladwijzers…
+Aggregate	Aggregaat
+Alias	Alias
+Alter Table	Tabel wijzigen
+Alter table…	Tabel wijzigen…
+Appearance, editor and query execution defaults.	Weergave, editor en standaardwaarden voor query-uitvoering.
+Bookmarks	Bladwijzers
+Choose…	Kiezen…
+Clear Query History	Querygeschiedenis wissen
+Clear Recent Filters	Recente filters wissen
+Column	Kolom
+Combine	Combineren
+Combine column conditions to narrow the visible rows.	Combineer kolomvoorwaarden om de zichtbare rijen te beperken.
+Compute	Berekenen
+Confirm destructive SQL statements	Destructieve SQL-instructies bevestigen
+Copy Table To…	Tabel kopiëren naar…
+Copy table to…	Tabel kopiëren naar…
+Create	Maken
+Create target table if missing	Doeltabel maken als deze ontbreekt
+DDL	DDL
+Decrease Editor Font	Editorlettertype verkleinen
+Delete connection	Verbinding verwijderen
+Delimiter	Scheidingsteken
+Discovered with Nuts NClassLoader + NServiceLoader from Maven coordinates. No plugin folder scan.	Ontdekt met Nuts NClassLoader + NServiceLoader uit Maven-coördinaten. Geen plugins-map gescand.
+Double-click an issue to jump to it.	Dubbelklik op een melding om ernaartoe te springen.
+Double-click to connect · right-click for actions	Dubbelklik om te verbinden · rechtsklik voor acties
+Driver Manager…	Stuurprogrammabeheer…
+Drop Column	Kolom verwijderen
+Drop Table	Tabel verwijderen
+Dump / Restore…	Back-up / Herstel…
+Dump…	Back-up maken…
+Edit Grid	Raster bewerken
+Edit cells and click Save Changes	Bewerk cellen en klik op Wijzigingen opslaan
+Edit connection…	Verbinding bewerken…
+Enter text to search across all text columns	Voer tekst in om alle tekstkolommen te doorzoeken
+Export	Exporteren
+Export Result	Resultaat exporteren
+Expose H2 databases over TCP, PostgreSQL wire protocol or browse through the web console.	Stel H2-databases beschikbaar via TCP, PostgreSQL-protocol of verken via de webconsole.
+Foreign Keys	Vreemde sleutels
+Group	Groeperen
+Group by (select one or more)	Groeperen op (kies een of meer)
+Importers are extension points: CSV is built-in, Excel and others come from plugins.	Importeurs zijn uitbreidingspunten: CSV is ingebouwd, Excel en anderen komen uit plugins.
+Include column headers	Kolomkoppen opnemen
+Increase Editor Font	Editorlettertype vergroten
+Indexes	Indexen
+Leave auto-generated / default columns marked as default.	Laat automatisch gegenereerde / standaardkolommen als standaard gemarkeerd.
+Lint SQL	SQL controleren
+Local port	Lokale poort
+Modern SQL workbench for any JDBC database	Moderne SQL-werkbank voor elke JDBC-database
+NULL text	NULL-tekst
+New Table…	Nieuwe tabel…
+New Window	Nieuw venster
+No recent filters	Geen recente filters
+Not Null	Niet null
+Open DDL in Editor	DDL in editor openen
+Operator	Operator
+Passphrase	Wachtwoordzin
+Pivot column	Draaitabelkolom
+Preview Parameters…	Parameters vooraf bekijken…
+Primary key: 	Primaire sleutel: 
+Reconnect open connections on startup	Open verbindingen opnieuw verbinden bij opstarten
+Remove Column	Kolom verwijderen
+Rename	Hernoemen
+Reset Editor Font	Editorlettertype herstellen
+Restore…	Herstellen…
+Results	Resultaten
+Revert	Herstellen
+SQL	SQL
+SQL Bookmarks	SQL-bladwijzers
+SQL Bookmarks…	SQL-bladwijzers…
+SQL Parameters	SQL-parameters
+Save Bookmark	Bladwijzer opslaan
+Save Changes	Wijzigingen opslaan
+Scheduled Tasks…	Geplande taken…
+Table name	Tabelnaam
+Target connection	Doelverbinding
+Target table	Doeltabel
+To	Naar
+Triggers	Triggers
+Value	Waarde
+Value column	Waardekolom
+dbclient	dbclient
+max idle per connection	max. inactief per verbinding
+optional column alias	optionele kolomalias
+ 	 
+:	:
+Batch edit	Batchbewerking
+Clear preset filter	Vooraf ingesteld filter wissen
+Create Table	Tabel maken
+Edit row	Rij bewerken
+Export result	Resultaat exporteren
+No connection selected	Geen verbinding geselecteerd
+No live session is attached to this result.	Er is geen actieve sessie aan dit resultaat gekoppeld.
+Read-only connection	Alleen-lezen verbinding
+Rows containing NULL	Rijen met NULL
+Rows containing empty text	Rijen met lege tekst
+Rows with no NULL values	Rijen zonder NULL-waarden
+SQL Bookmark	SQL-bladwijzer
+Select some SQL text first.	Selecteer eerst wat SQL-tekst.
+Select a connection first.	Selecteer eerst een verbinding.
+Create or select a connection in the toolbar before running SQL.	Maak of selecteer eerst een verbinding in de werkbalk voordat u SQL uitvoert.
+Connection '	Verbinding '
+
+Connection '%s' is marked read-only.	Verbinding '%s' is alleen-lezen.

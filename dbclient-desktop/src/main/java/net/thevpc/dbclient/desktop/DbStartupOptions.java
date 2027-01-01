@@ -9,6 +9,7 @@ public final class DbStartupOptions {
     public float scale = 0f;
     public String connection;
     public String file;
+    public String locale;
     public String positional;
     public boolean help;
     public boolean version;
@@ -40,6 +41,10 @@ public final class DbStartupOptions {
                     o.scale = Float.parseFloat(a.substring("--scale=".length()));
                 } catch (RuntimeException ignored) {
                 }
+            } else if (a.equals("--locale") && i + 1 < args.length) {
+                o.locale = args[++i];
+            } else if (a.startsWith("--locale=")) {
+                o.locale = a.substring("--locale=".length());
             } else if ((a.equals("--connection") || a.equals("-c")) && i + 1 < args.length) {
                 o.connection = args[++i];
             } else if (a.startsWith("--connection=")) {

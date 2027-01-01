@@ -2,6 +2,7 @@ package net.thevpc.dbclient.desktop;
 
 import net.thevpc.dbclient.core.DbClientInfo;
 import net.thevpc.dbclient.core.config.DbConfig;
+import net.thevpc.dbclient.desktop.ui.DbI18n;
 import net.thevpc.dbclient.desktop.ui.DbTheme;
 import net.thevpc.dbclient.desktop.ui.DbUi;
 import net.thevpc.nuts.Nuts;
@@ -39,7 +40,8 @@ public final class DbClientApp {
 
                       --connection, -c <id|name>   connect to a saved connection at startup
                       --open, -o <file.sql>        open a SQL file in a new editor tab
-                      --theme=<system|light|dark>  UI theme
+                      --theme=<system|light|dark|contrast>  UI theme
+                      --locale=<en|fr|de|nl|ar>    UI language
                       --scale=<0.75..3.0>          UI zoom factor (0 = auto)
                       --plugins=<a,b,...>          additional plugin Maven coordinates
                       --help, -h                   show this help
@@ -61,9 +63,13 @@ public final class DbClientApp {
         if (opts.theme != null && !opts.theme.isBlank()) {
             config.theme(opts.theme);
         }
+        if (opts.locale != null && !opts.locale.isBlank()) {
+            config.locale(opts.locale);
+        }
         if (opts.scale > 0) {
             config.uiScale(opts.scale);
         }
+        DbI18n.setLocale(config.locale());
         DbClientKernel kernel = new DbClientKernel(config, opts.plugins);
         SwingUtilities.invokeLater(() -> {
             try {

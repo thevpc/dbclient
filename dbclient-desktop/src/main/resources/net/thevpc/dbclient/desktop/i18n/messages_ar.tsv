@@ -1,0 +1,331 @@
+# dbclient UI translations
+About dbclient	حول dbclient
+Add	إضافة
+Add coordinate	إضافة إحداثية
+All	الكل
+Allow remote connections (-tcpAllowOthers)	السماح بالاتصالات البعيدة (-tcpAllowOthers)
+Apply	تطبيق
+Auto	تلقائي
+Auto-commit	تثبيت تلقائي
+Browse…	استعراض…
+Build URL	بناء العنوان
+Cancel	إلغاء
+Clear History	مسح السجل
+Clear Recent Files	مسح الملفات الحديثة
+Close	إغلاق
+Columns	الأعمدة
+Commit	تثبيت
+Committed	مثبت
+Configured external coordinates	الإحداثيات الخارجية المهيأة
+Connect	اتصال
+Connect to a database	الاتصال بقاعدة بيانات
+Connection	اتصال
+Connections	الاتصالات
+Copy	نسخ
+Copy cell	نسخ الخلية
+Copy column name	نسخ اسم العمود
+Copy qualified name	نسخ الاسم المؤهل
+Copy with headers	نسخ مع الرؤوس
+Cut	قص
+Dark theme	السمة الداكنة
+Database	قاعدة البيانات
+Default	افتراضي
+Default (driver)	افتراضي (المشغل)
+Delete Connection	حذف الاتصال
+Delete Line	حذف السطر
+Delete Row	حذف الصف
+Disable	تعطيل
+Disabled plugins	الإضافات المعطلة
+Disconnect	قطع الاتصال
+Driver	المشغل
+Duplicate Line / Selection	تكرار السطر / التحديد
+Edit	تحرير
+Edit Connection	تحرير الاتصال
+Edit Connection…	تحرير الاتصال…
+Edit Row	تحرير الصف
+Edit connection	تحرير الاتصال
+Edit row…	تحرير الصف…
+Editor	المحرر
+Editor font size	حجم خط المحرر
+Embedded Server Manager	مدير الخادم المدمج
+Enable	تمكين
+Error	خطأ
+Executed queries will appear here	ستظهر الاستعلامات المنفذة هنا
+Exit	خروج
+Explain Plan	شرح الخطة
+Explain plan is not supported for 	شرح الخطة غير مدعوم لـ 
+Export Result…	تصدير النتيجة…
+Export all rows…	تصدير كل الصفوف…
+Export selected rows…	تصدير الصفوف المحددة…
+Extra properties	خصائص إضافية
+File	ملف
+Find	بحث
+Find Next	بحث تالٍ
+Find Previous	بحث سابق
+Find…	بحث…
+First row contains column names	الصف الأول يحتوي على أسماء الأعمدة
+Follow system theme	اتباع سمة النظام
+Format	التنسيق
+Format SQL	تنسيق SQL
+Format options	خيارات التنسيق
+Header	رأس
+Help	مساعدة
+Host	المضيف
+Import	استيراد
+Import Data	استيراد البيانات
+Import Data…	استيراد البيانات…
+Import data into a table	استيراد بيانات إلى جدول
+Insert	إدراج
+Insert Row	إدراج صف
+Insert row…	إدراج صف…
+Isolation	العزل
+JDBC URL	عنوان JDBC
+Keyboard Shortcuts	اختصارات لوحة المفاتيح
+Keyboard shortcuts	اختصارات لوحة المفاتيح
+Language	اللغة
+Language saved. Restart dbclient to apply the new language.	تم حفظ اللغة. أعد تشغيل dbclient لتطبيق اللغة الجديدة.
+Light theme	السمة الفاتحة
+Load failed	فشل التحميل
+Load more	تحميل المزيد
+Load more failed	فشل تحميل المزيد
+Login timeout (s)	مهلة تسجيل الدخول (ث)
+Match case	مطابقة حالة الأحرف
+Max hits	الحد الأقصى للنتائج
+Maximum result rows	الحد الأقصى لصفوف النتيجة
+Messages	الرسائل
+NULL	فارغ
+Name	الاسم
+New Connection	اتصال جديد
+New Connection…	اتصال جديد…
+New SQL Editor	محرر SQL جديد
+Next	التالي
+No recent files	لا توجد ملفات حديثة
+No saved connections yet	لا توجد اتصالات محفوظة بعد
+Nullable	قابل للفراغ
+Omit column	تجاهل العمود
+Open SQL File…	فتح ملف SQL…
+Open in Editor	فتح في المحرر
+Options	خيارات
+Password	كلمة المرور
+Paste	لصق
+Plugins	الإضافات
+Plugins…	الإضافات…
+Port	المنفذ
+Preview Table	معاينة الجدول
+Preview rows (100)	معاينة الصفوف (100)
+Previous	السابق
+Query	استعلام
+Query History	سجل الاستعلامات
+Query History…	سجل الاستعلامات…
+Query failed	فشل الاستعلام
+Query history	سجل الاستعلامات
+Query timeout (seconds)	مهلة الاستعلام (ثوانٍ)
+Read-only	للقراءة فقط
+Ready	جاهز
+Recent Files	ملفات حديثة
+Recent connections	الاتصالات الحديثة
+Redo	إعادة
+Refresh	تحديث
+Refresh Connections	تحديث الاتصالات
+Refresh schema	تحديث المخطط
+Reload	إعادة تحميل
+Remarks	ملاحظات
+Remove	إزالة
+Replace	استبدال
+Replace…	استبدال…
+Restore open SQL tabs on startup	استعادة علامات تبويب SQL المفتوحة عند البدء
+Rollback	تراجع
+Rolled back	تم التراجع
+Run	تشغيل
+Run Selection	تشغيل التحديد
+SQL Editor	محرر SQL
+Sample	مثال
+Save	حفظ
+Save & Connect	حفظ واتصال
+Save As…	حفظ باسم…
+Save once and reconnect any time. JDBC drivers are resolved by Nuts on demand.	احفظ مرة وأعد الاتصال في أي وقت. يتم جلب مشغلات JDBC بواسطة Nuts عند الطلب.
+Search	بحث
+Search Data	بحث البيانات
+Search Data…	بحث في البيانات…
+Search data across tables	بحث البيانات عبر الجداول
+Select All	تحديد الكل
+Select Line	تحديد السطر
+Select Statement	تحديد الاستعلام
+Selection	تحديد
+Server	الخادم
+Server Manager	مدير الخادم
+Server Manager…	مدير الخادم…
+Session	جلسة
+Settings	الإعدادات
+Settings…	الإعدادات…
+Show Sidebar	إظهار الشريط الجانبي
+Show structure…	عرض البنية…
+Size	الحجم
+Start PG Server	تشغيل خادم PG
+Start TCP Server	تشغيل خادم TCP
+Start Web Console	تشغيل وحدة التحكم الويب
+Statement	تعليمة
+Stop	إيقاف
+Stopped	متوقف
+Structure - 	البنية - 
+Structure of 	بنية 
+Tab size	حجم الجدولة
+Table	جدول
+Test	اختبار
+Text	نص
+Theme	السمة
+Toggle Comment	تبديل التعليق
+Tools	أدوات
+Transaction committed	تم تثبيت المعاملة
+Transaction rolled back	تم التراجع عن المعاملة
+Treat empty values as NULL	معالجة القيم الفارغة كقيمة فارغة
+Type	النوع
+Undo	تراجع
+User	المستخدم
+View	عرض
+View cell…	عرض الخلية…
+Warnings / load messages	تحذيرات / رسائل التحميل
+Welcome	مرحباً
+Workspace	مساحة العمل
+Wrap long lines	التفاف الأسطر الطويلة
+Advanced Filter	فلتر متقدم
+Group / Pivot	تجميع / جدول محوري
+Dump / Restore	نسخ احتياطي / استعادة
+Scheduled Tasks	المهام المجدولة
+Driver Manager	مدير المشغلات
+SQL Lint	تحليل SQL
+Parameterized SQL Preview	معاينة SQL ذات المعاملات
+New Table	جدول جديد
+Catalog	الكتالوج
+Install	تثبيت
+Run Now	تشغيل الآن
+Save Task	حفظ المهمة
+New	جديد
+Enabled	مفعّل
+Interval (seconds)	الفترة (ثوانٍ)
+SQL script	نص SQL
+Run log	سجل التشغيل
+Proxy	وكيل
+Result layout	تخطيط النتائج
+Result Layout	تخطيط النتائج
+Below editor	أسفل المحرر
+Right of editor	يمين المحرر
+Tabbed with editor	تبويب مع المحرر
+Connection pool	مجمع الاتصالات
+Reuse pooled JDBC connections	إعادة استخدام اتصالات JDBC المجمعة
+Apply Filter	تطبيق الفلتر
+Add Condition	إضافة شرط
+Clear All	مسح الكل
+Show DDL…	عرض DDL…
+Copy name	نسخ الاسم
+Copy DDL	نسخ DDL
+Test Load	اختبار التحميل
+Copy Coordinates	نسخ الإحداثيات
+Copy Driver Class	نسخ فئة المشغل
+Driver details	تفاصيل المشغل
+Available in catalog	متاح في الكتالوج
+Add Column	إضافة عمود
+Add Selection to SQL Bookmarks…	إضافة التحديد إلى إشارات SQL…
+Aggregate	تجميع
+Alias	اسم مستعار
+Alter Table	تعديل الجدول
+Alter table…	تعديل الجدول…
+Appearance, editor and query execution defaults.	المظهر والمحرر والإعدادات الافتراضية لتنفيذ الاستعلامات.
+Bookmarks	إشارات مرجعية
+Choose…	اختيار…
+Clear Query History	مسح سجل الاستعلامات
+Clear Recent Filters	مسح الفلاتر الأخيرة
+Column	عمود
+Combine	دمج
+Combine column conditions to narrow the visible rows.	دمج شروط الأعمدة لتضييق الصفوف المعروضة.
+Compute	حساب
+Confirm destructive SQL statements	تأكيد عبارات SQL المدمّرة
+Copy Table To…	نسخ الجدول إلى…
+Copy table to…	نسخ الجدول إلى…
+Create	إنشاء
+Create target table if missing	إنشاء الجدول الهدف إذا كان مفقوداً
+DDL	DDL
+Decrease Editor Font	تصغير خط المحرر
+Delete connection	حذف الاتصال
+Delimiter	فاصل
+Discovered with Nuts NClassLoader + NServiceLoader from Maven coordinates. No plugin folder scan.	تم الاكتشاف عبر Nuts NClassLoader + NServiceLoader من إحداثيات Maven. لا فحص لمجلد إضافات.
+Double-click an issue to jump to it.	انقر نقراً مزدوجاً على مشكلة للانتقال إليها.
+Double-click to connect · right-click for actions	نقر مزدوج للاتصال · نقر يمين للإجراءات
+Driver Manager…	مدير المشغلات…
+Drop Column	حذف العمود
+Drop Table	حذف الجدول
+Dump / Restore…	نسخ احتياطي / استعادة…
+Dump…	نسخ احتياطي…
+Edit Grid	تحرير الشبكة
+Edit cells and click Save Changes	حرّر الخلايا ثم انقر على حفظ التغييرات
+Edit connection…	تعديل الاتصال…
+Enter text to search across all text columns	أدخل نصاً للبحث في جميع الأعمدة النصية
+Export	تصدير
+Export Result	تصدير النتيجة
+Expose H2 databases over TCP, PostgreSQL wire protocol or browse through the web console.	اعرض قواعد H2 عبر TCP أو بروتوكول PostgreSQL أو استعرض عبر وحدة التحكم الويب.
+Foreign Keys	المفاتيح الأجنبية
+Group	تجميع
+Group by (select one or more)	تجميع حسب (اختر عموداً أو أكثر)
+Importers are extension points: CSV is built-in, Excel and others come from plugins.	المستوردون نقاط امتداد: CSV مدمج، وExcel وغيره من الإضافات.
+Include column headers	تضمين عناوين الأعمدة
+Increase Editor Font	تكبير خط المحرر
+Indexes	الفهارس
+Leave auto-generated / default columns marked as default.	اترك الأعمدة المُنشأة تلقائياً / الافتراضية مسجلة كافتراضية.
+Lint SQL	تحليل SQL
+Local port	المنفذ المحلي
+Modern SQL workbench for any JDBC database	ورشة SQL حديثة لأي قاعدة بيانات JDBC
+NULL text	نص NULL
+New Table…	جدول جديد…
+New Window	نافذة جديدة
+No recent filters	لا توجد فلاتر حديثة
+Not Null	غير فارغ
+Open DDL in Editor	فتح DDL في المحرر
+Operator	المعامل
+Passphrase	عبارة المرور
+Pivot column	عمود المحور
+Preview Parameters…	معاينة المعاملات…
+Primary key: 	المفتاح الأساسي: 
+Reconnect open connections on startup	إعادة الاتصال بالاتصالات المفتوحة عند بدء التشغيل
+Remove Column	إزالة العمود
+Rename	إعادة تسمية
+Reset Editor Font	إعادة تعيين خط المحرر
+Restore…	استعادة…
+Results	النتائج
+Revert	تراجع
+SQL	SQL
+SQL Bookmarks	إشارات SQL
+SQL Bookmarks…	إشارات SQL…
+SQL Parameters	معاملات SQL
+Save Bookmark	حفظ الإشارة
+Save Changes	حفظ التغييرات
+Scheduled Tasks…	المهام المجدولة…
+Table name	اسم الجدول
+Target connection	الاتصال الهدف
+Target table	الجدول الهدف
+To	إلى
+Triggers	المشغلات
+Value	القيمة
+Value column	عمود القيمة
+dbclient	dbclient
+max idle per connection	الحد الأقصى للخمول لكل اتصال
+optional column alias	اسم مستعار اختياري للعمود
+ 	 
+:	:
+Batch edit	تحرير جماعي
+Clear preset filter	مسح الفلتر المحدد مسبقاً
+Create Table	إنشاء جدول
+Edit row	تحرير الصف
+Export result	تصدير النتيجة
+No connection selected	لم يتم اختيار اتصال
+No live session is attached to this result.	لا توجد جلسة نشطة مرتبطة بهذه النتيجة.
+Read-only connection	اتصال للقراءة فقط
+Rows containing NULL	صفوف تحتوي على NULL
+Rows containing empty text	صفوف تحتوي على نص فارغ
+Rows with no NULL values	صفوف بدون قيم NULL
+SQL Bookmark	إشارة SQL
+Select some SQL text first.	حدد بعض نص SQL أولاً.
+Select a connection first.	اختر اتصالاً أولاً.
+Create or select a connection in the toolbar before running SQL.	أنشئ أو اختر اتصالاً في شريط الأدوات قبل تشغيل SQL.
+Connection '	الاتصال '
+
+Connection '%s' is marked read-only.	الاتصال '%s' للقراءة فقط.

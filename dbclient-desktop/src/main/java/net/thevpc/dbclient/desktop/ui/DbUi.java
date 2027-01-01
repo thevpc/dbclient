@@ -32,7 +32,10 @@ public final class DbUi {
     }
 
     public static JButton button(String text, DbIcons.Kind icon, String tooltip, Runnable action) {
-        JButton b = new JButton(text);
+        JButton b = new JButton(DbI18n.tr(text));
+        if (text != null && !text.isBlank()) {
+            b.getAccessibleContext().setAccessibleName(DbI18n.tr(text));
+        }
         if (icon != null) {
             b.setIcon(DbIcons.of(icon, 16));
             b.setIconTextGap(6);
@@ -55,7 +58,6 @@ public final class DbUi {
         }
         b.setMargin(new Insets(3, 7, 3, 7));
         b.setFont(DbFonts.ui(Font.PLAIN, 11.5f));
-        b.setFocusable(false);
         return b;
     }
 
@@ -80,7 +82,6 @@ public final class DbUi {
             b.addActionListener(e -> action.run());
         }
         b.setMargin(new Insets(3, 5, 3, 5));
-        b.setFocusable(false);
         return b;
     }
 
@@ -109,19 +110,19 @@ public final class DbUi {
     }
 
     public static JLabel label(String text) {
-        JLabel l = new JLabel(text == null ? "" : text);
+        JLabel l = new JLabel(DbI18n.tr(text == null ? "" : text));
         l.setForeground(DbTheme.text());
         return l;
     }
 
     public static JLabel mutedLabel(String text) {
-        JLabel l = new JLabel(text == null ? "" : text);
+        JLabel l = new JLabel(DbI18n.tr(text == null ? "" : text));
         l.setForeground(DbTheme.textMuted());
         return l;
     }
 
     public static JLabel sectionLabel(String text) {
-        JLabel l = new JLabel(text == null ? "" : text.toUpperCase(java.util.Locale.ROOT));
+        JLabel l = new JLabel(DbI18n.tr(text == null ? "" : text).toUpperCase(java.util.Locale.ROOT));
         l.setForeground(DbTheme.textMuted());
         l.setFont(DbFonts.ui(Font.BOLD, 10.5f));
         return l;
@@ -129,7 +130,7 @@ public final class DbUi {
 
     public static void styleField(JComponent component, String placeholder) {
         if (placeholder != null) {
-            component.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, placeholder);
+            component.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, DbI18n.tr(placeholder));
         }
     }
 
@@ -143,12 +144,34 @@ public final class DbUi {
         area.setBorder(new EmptyBorder(6, 8, 6, 8));
     }
 
+    public static Color connectionColor(String tag) {
+        if (tag == null) {
+            return DbTheme.accent();
+        }
+        return switch (tag.trim().toLowerCase(java.util.Locale.ROOT)) {
+            case "green" -> DbTheme.success();
+            case "amber", "orange", "yellow" -> DbTheme.warning();
+            case "red" -> DbTheme.danger();
+            case "purple", "violet" -> new Color(0x8B5CF6);
+            default -> DbTheme.info();
+        };
+    }
+
     public static RoundedPanel card() {
         return new RoundedPanel(DbTheme.surface(), DbTheme.border(), 12);
     }
 
     public static RoundedPanel roundedPanel(Color bg, Color border, int arc) {
         return new RoundedPanel(bg, border, arc);
+    }
+
+    public static void enableEscapeClose(javax.swing.JDialog dialog) {
+        if (dialog == null) {
+            return;
+        }
+        dialog.getRootPane().registerKeyboardAction(e -> dialog.dispose(),
+                javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_ESCAPE, 0),
+                javax.swing.JComponent.WHEN_IN_FOCUSED_WINDOW);
     }
 
     public static void showError(Component parent, String title, Throwable t) {
@@ -178,12 +201,12 @@ public final class DbUi {
         styleArea(area, true);
         JScrollPane scroll = new JScrollPane(area);
         scroll.setPreferredSize(new Dimension(620, Math.min(360, 150 + (message == null ? 0 : message.length() / 2))));
-        JOptionPane.showMessageDialog(parent, scroll, title,
+        JOptionPane.showMessageDialog(parent, scroll, DbI18n.tr(title),
                 error ? JOptionPane.ERROR_MESSAGE : JOptionPane.INFORMATION_MESSAGE);
     }
 
     public static boolean confirm(Component parent, String title, String message) {
-        return JOptionPane.showConfirmDialog(parent, message, title,
+        return JOptionPane.showConfirmDialog(parent, DbI18n.tr(message), DbI18n.tr(title),
                 JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE) == JOptionPane.OK_OPTION;
     }
 

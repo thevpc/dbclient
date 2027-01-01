@@ -1,0 +1,331 @@
+# dbclient UI translations
+About dbclient	Über dbclient
+Add	Hinzufügen
+Add coordinate	Koordinate hinzufügen
+All	Alle
+Allow remote connections (-tcpAllowOthers)	Remote-Verbindungen erlauben (-tcpAllowOthers)
+Apply	Anwenden
+Auto	Auto
+Auto-commit	Auto-Commit
+Browse…	Durchsuchen…
+Build URL	URL erstellen
+Cancel	Abbrechen
+Clear History	Verlauf löschen
+Clear Recent Files	Zuletzt verwendete Dateien löschen
+Close	Schließen
+Columns	Spalten
+Commit	Festschreiben
+Committed	Festgeschrieben
+Configured external coordinates	Konfigurierte externe Koordinaten
+Connect	Verbinden
+Connect to a database	Mit einer Datenbank verbinden
+Connection	Verbindung
+Connections	Verbindungen
+Copy	Kopieren
+Copy cell	Zelle kopieren
+Copy column name	Spaltennamen kopieren
+Copy qualified name	Qualifizierten Namen kopieren
+Copy with headers	Mit Kopfzeilen kopieren
+Cut	Ausschneiden
+Dark theme	Dunkles Design
+Database	Datenbank
+Default	Standard
+Default (driver)	Standard (Treiber)
+Delete Connection	Verbindung löschen
+Delete Line	Zeile löschen
+Delete Row	Zeile löschen
+Disable	Deaktivieren
+Disabled plugins	Deaktivierte Plugins
+Disconnect	Trennen
+Driver	Treiber
+Duplicate Line / Selection	Zeile / Auswahl duplizieren
+Edit	Bearbeiten
+Edit Connection	Verbindung bearbeiten
+Edit Connection…	Verbindung bearbeiten…
+Edit Row	Zeile bearbeiten
+Edit connection	Verbindung bearbeiten
+Edit row…	Zeile bearbeiten…
+Editor	Editor
+Editor font size	Editor-Schriftgröße
+Embedded Server Manager	Integrierter Server-Manager
+Enable	Aktivieren
+Error	Fehler
+Executed queries will appear here	Ausgeführte Abfragen erscheinen hier
+Exit	Beenden
+Explain Plan	Plan erklären
+Explain plan is not supported for 	Die Planerklärung wird nicht unterstützt für 
+Export Result…	Ergebnis exportieren…
+Export all rows…	Alle Zeilen exportieren…
+Export selected rows…	Ausgewählte Zeilen exportieren…
+Extra properties	Zusätzliche Eigenschaften
+File	Datei
+Find	Suchen
+Find Next	Weitersuchen
+Find Previous	Vorheriges
+Find…	Suchen…
+First row contains column names	Erste Zeile enthält Spaltennamen
+Follow system theme	Systemdesign folgen
+Format	Format
+Format SQL	SQL formatieren
+Format options	Formatoptionen
+Header	Kopfzeile
+Help	Hilfe
+Host	Host
+Import	Importieren
+Import Data	Daten importieren
+Import Data…	Daten importieren…
+Import data into a table	Daten in eine Tabelle importieren
+Insert	Einfügen
+Insert Row	Zeile einfügen
+Insert row…	Zeile einfügen…
+Isolation	Isolation
+JDBC URL	JDBC-URL
+Keyboard Shortcuts	Tastenkürzel
+Keyboard shortcuts	Tastenkürzel
+Language	Sprache
+Language saved. Restart dbclient to apply the new language.	Sprache gespeichert. Starten Sie dbclient neu, um die neue Sprache anzuwenden.
+Light theme	Helles Design
+Load failed	Laden fehlgeschlagen
+Load more	Mehr laden
+Load more failed	Weiteres Laden fehlgeschlagen
+Login timeout (s)	Anmeldezeitlimit (s)
+Match case	Groß/Kleinschreibung
+Max hits	Max. Treffer
+Maximum result rows	Maximale Ergebniszeilen
+Messages	Meldungen
+NULL	NULL
+Name	Name
+New Connection	Neue Verbindung
+New Connection…	Neue Verbindung…
+New SQL Editor	Neuer SQL-Editor
+Next	Weiter
+No recent files	Keine zuletzt verwendeten Dateien
+No saved connections yet	Noch keine gespeicherten Verbindungen
+Nullable	Nullable
+Omit column	Spalte auslassen
+Open SQL File…	SQL-Datei öffnen…
+Open in Editor	Im Editor öffnen
+Options	Optionen
+Password	Passwort
+Paste	Einfügen
+Plugins	Plugins
+Plugins…	Plugins…
+Port	Port
+Preview Table	Tabelle anzeigen
+Preview rows (100)	Zeilen anzeigen (100)
+Previous	Zurück
+Query	Abfrage
+Query History	Abfrageverlauf
+Query History…	Abfrageverlauf…
+Query failed	Abfrage fehlgeschlagen
+Query history	Abfrageverlauf
+Query timeout (seconds)	Abfragezeitlimit (Sekunden)
+Read-only	Nur lesen
+Ready	Bereit
+Recent Files	Zuletzt verwendete Dateien
+Recent connections	Letzte Verbindungen
+Redo	Wiederholen
+Refresh	Aktualisieren
+Refresh Connections	Verbindungen aktualisieren
+Refresh schema	Schema aktualisieren
+Reload	Neu laden
+Remarks	Bemerkungen
+Remove	Entfernen
+Replace	Ersetzen
+Replace…	Ersetzen…
+Restore open SQL tabs on startup	Offene SQL-Tabs beim Start wiederherstellen
+Rollback	Zurückrollen
+Rolled back	Zurückgerollt
+Run	Ausführen
+Run Selection	Auswahl ausführen
+SQL Editor	SQL-Editor
+Sample	Beispiel
+Save	Speichern
+Save & Connect	Speichern & Verbinden
+Save As…	Speichern unter…
+Save once and reconnect any time. JDBC drivers are resolved by Nuts on demand.	Einmal speichern und jederzeit neu verbinden. JDBC-Treiber werden von Nuts bei Bedarf aufgelöst.
+Search	Suchen
+Search Data	Daten suchen
+Search Data…	Daten suchen…
+Search data across tables	Daten in Tabellen suchen
+Select All	Alles auswählen
+Select Line	Zeile auswählen
+Select Statement	Anweisung auswählen
+Selection	Auswahl
+Server	Server
+Server Manager	Server-Manager
+Server Manager…	Server-Manager…
+Session	Sitzung
+Settings	Einstellungen
+Settings…	Einstellungen…
+Show Sidebar	Seitenleiste anzeigen
+Show structure…	Struktur anzeigen…
+Size	Größe
+Start PG Server	PG-Server starten
+Start TCP Server	TCP-Server starten
+Start Web Console	Webkonsole starten
+Statement	Anweisung
+Stop	Stopp
+Stopped	Gestoppt
+Structure - 	Struktur - 
+Structure of 	Struktur von 
+Tab size	Tabulatorgröße
+Table	Tabelle
+Test	Testen
+Text	Text
+Theme	Design
+Toggle Comment	Kommentar umschalten
+Tools	Werkzeuge
+Transaction committed	Transaktion festgeschrieben
+Transaction rolled back	Transaktion zurückgerollt
+Treat empty values as NULL	Leere Werte als NULL behandeln
+Type	Typ
+Undo	Rückgängig
+User	Benutzer
+View	Ansicht
+View cell…	Zelle anzeigen…
+Warnings / load messages	Warnungen / Lademeldungen
+Welcome	Willkommen
+Workspace	Arbeitsbereich
+Wrap long lines	Lange Zeilen umbrechen
+Advanced Filter	Erweiterter Filter
+Group / Pivot	Gruppieren / Pivot
+Dump / Restore	Sicherung / Wiederherstellung
+Scheduled Tasks	Geplante Aufgaben
+Driver Manager	Treiberverwaltung
+SQL Lint	SQL-Analyse
+Parameterized SQL Preview	Vorschau parametrisiertes SQL
+New Table	Neue Tabelle
+Catalog	Katalog
+Install	Installieren
+Run Now	Jetzt ausführen
+Save Task	Aufgabe speichern
+New	Neu
+Enabled	Aktiviert
+Interval (seconds)	Intervall (Sekunden)
+SQL script	SQL-Skript
+Run log	Ausführungsprotokoll
+Proxy	Proxy
+Result layout	Ergebnislayout
+Result Layout	Ergebnislayout
+Below editor	Unter dem Editor
+Right of editor	Rechts neben dem Editor
+Tabbed with editor	Als Registerkarte mit dem Editor
+Connection pool	Verbindungspool
+Reuse pooled JDBC connections	JDBC-Verbindungen aus dem Pool wiederverwenden
+Apply Filter	Filter anwenden
+Add Condition	Bedingung hinzufügen
+Clear All	Alle löschen
+Show DDL…	DDL anzeigen…
+Copy name	Namen kopieren
+Copy DDL	DDL kopieren
+Test Load	Laden testen
+Copy Coordinates	Koordinaten kopieren
+Copy Driver Class	Treiberklasse kopieren
+Driver details	Treiberdetails
+Available in catalog	Im Katalog verfügbar
+Add Column	Spalte hinzufügen
+Add Selection to SQL Bookmarks…	Auswahl zu SQL-Lesezeichen hinzufügen…
+Aggregate	Aggregat
+Alias	Alias
+Alter Table	Tabelle ändern
+Alter table…	Tabelle ändern…
+Appearance, editor and query execution defaults.	Darstellung, Editor- und Standardwerte für die Abfrageausführung.
+Bookmarks	Lesezeichen
+Choose…	Auswählen…
+Clear Query History	Abfrageverlauf löschen
+Clear Recent Filters	Letzte Filter löschen
+Column	Spalte
+Combine	Kombinieren
+Combine column conditions to narrow the visible rows.	Kombinieren Sie Spaltenbedingungen, um die sichtbaren Zeilen einzuschränken.
+Compute	Berechnen
+Confirm destructive SQL statements	Destruktive SQL-Anweisungen bestätigen
+Copy Table To…	Tabelle kopieren nach…
+Copy table to…	Tabelle kopieren nach…
+Create	Erstellen
+Create target table if missing	Zieltabelle erstellen, falls nicht vorhanden
+DDL	DDL
+Decrease Editor Font	Editor-Schrift verkleinern
+Delete connection	Verbindung löschen
+Delimiter	Trennzeichen
+Discovered with Nuts NClassLoader + NServiceLoader from Maven coordinates. No plugin folder scan.	Erkannt mit Nuts NClassLoader + NServiceLoader aus Maven-Koordinaten. Kein Plugin-Ordner-Scan.
+Double-click an issue to jump to it.	Doppelklicken Sie auf ein Problem, um dorthin zu springen.
+Double-click to connect · right-click for actions	Doppelklick zum Verbinden · Rechtsklick für Aktionen
+Driver Manager…	Treiberverwaltung…
+Drop Column	Spalte löschen
+Drop Table	Tabelle löschen
+Dump / Restore…	Sicherung / Wiederherstellung…
+Dump…	Sichern…
+Edit Grid	Raster bearbeiten
+Edit cells and click Save Changes	Zellen bearbeiten und auf Änderungen speichern klicken
+Edit connection…	Verbindung bearbeiten…
+Enter text to search across all text columns	Text eingeben, um alle Textspalten zu durchsuchen
+Export	Exportieren
+Export Result	Ergebnis exportieren
+Expose H2 databases over TCP, PostgreSQL wire protocol or browse through the web console.	H2-Datenbanken über TCP, PostgreSQL-Protokoll bereitstellen oder über die Webkonsole durchsuchen.
+Foreign Keys	Fremdschlüssel
+Group	Gruppieren
+Group by (select one or more)	Gruppieren nach (eine oder mehrere auswählen)
+Importers are extension points: CSV is built-in, Excel and others come from plugins.	Importeure sind Erweiterungspunkte: CSV ist integriert, Excel und andere kommen aus Plugins.
+Include column headers	Spaltenüberschriften einschließen
+Increase Editor Font	Editor-Schrift vergrößern
+Indexes	Indizes
+Leave auto-generated / default columns marked as default.	Automatisch erzeugte / Standardspalten als Standard markiert lassen.
+Lint SQL	SQL prüfen
+Local port	Lokaler Port
+Modern SQL workbench for any JDBC database	Moderne SQL-Werkbank für jede JDBC-Datenbank
+NULL text	NULL-Text
+New Table…	Neue Tabelle…
+New Window	Neues Fenster
+No recent filters	Keine letzten Filter
+Not Null	Nicht null
+Open DDL in Editor	DDL im Editor öffnen
+Operator	Operator
+Passphrase	Passphrase
+Pivot column	Pivot-Spalte
+Preview Parameters…	Parametervorschau…
+Primary key: 	Primärschlüssel: 
+Reconnect open connections on startup	Offene Verbindungen beim Start neu verbinden
+Remove Column	Spalte entfernen
+Rename	Umbenennen
+Reset Editor Font	Editor-Schrift zurücksetzen
+Restore…	Wiederherstellen…
+Results	Ergebnisse
+Revert	Verwerfen
+SQL	SQL
+SQL Bookmarks	SQL-Lesezeichen
+SQL Bookmarks…	SQL-Lesezeichen…
+SQL Parameters	SQL-Parameter
+Save Bookmark	Lesezeichen speichern
+Save Changes	Änderungen speichern
+Scheduled Tasks…	Geplante Aufgaben…
+Table name	Tabellenname
+Target connection	Zielverbindung
+Target table	Zieltabelle
+To	Nach
+Triggers	Trigger
+Value	Wert
+Value column	Wertspalte
+dbclient	dbclient
+max idle per connection	max. Leerlauf pro Verbindung
+optional column alias	optionaler Spaltenalias
+ 	 
+:	:
+Batch edit	Stapelbearbeitung
+Clear preset filter	Voreingestellten Filter löschen
+Create Table	Tabelle erstellen
+Edit row	Zeile bearbeiten
+Export result	Ergebnis exportieren
+No connection selected	Keine Verbindung ausgewählt
+No live session is attached to this result.	Mit diesem Ergebnis ist keine aktive Sitzung verbunden.
+Read-only connection	Schreibgeschützte Verbindung
+Rows containing NULL	Zeilen mit NULL
+Rows containing empty text	Zeilen mit leerem Text
+Rows with no NULL values	Zeilen ohne NULL-Werte
+SQL Bookmark	SQL-Lesezeichen
+Select some SQL text first.	Wählen Sie zuerst SQL-Text aus.
+Select a connection first.	Wählen Sie zuerst eine Verbindung aus.
+Create or select a connection in the toolbar before running SQL.	Erstellen oder wählen Sie zuerst eine Verbindung in der Symbolleiste aus.
+Connection '	Verbindung '
+
+Connection '%s' is marked read-only.	Verbindung '%s' ist schreibgeschützt.
