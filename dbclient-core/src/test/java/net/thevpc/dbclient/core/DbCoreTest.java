@@ -1196,4 +1196,33 @@ class DbCoreTest {
         assertEquals(1, net.thevpc.dbclient.core.session.ResultStatistics.valueDistribution(result, 0, 1).size());
         assertTrue(net.thevpc.dbclient.core.session.ResultStatistics.valueDistribution(result, 5, 10).isEmpty());
     }
+
+    @Test
+    void schemaSearchFindsTablesColumnsAndSequences() throws Exception {
+        DbClientRegistry registry = new DbClientRegistry();
+        new CoreDbPlugin().init(new DbClientContext(registry, new DbConfig(null)));
+        DbDriverManager dm = new DbDriverManager(registry);
+        DbConnectionInfo info = new DbConnectionInfo("hfind", "H2 Find", "h2",
+                "jdbc:h2:mem:dbclient_schema_search;DB_CLOSE_DELAY=-1", "sa", "", true, false, "blue");
+        try (JdbcSession session = JdbcSession.open(info, dm)) {
+            var setup = session.executeScript("""
+                    create table customer_account(id int primary key, customer_name varchar(50), balance int);
+                    create view customer_summary as select id, customer_name from customer_account;
+                    create sequence customer_seq start with 1;
+                    """, 10, 10);
+            assertTrue(setup.success(), setup::error);
+            var hits = net.thevpc.dbclient.core.session.SchemaSearchService.search(session, "customer", 200);
+            assertTrue(hits.stream().anyMatch(h -> h.kind() == net.thevpc.dbclient.core.session.SchemaSearchService.Kind.TABLE
+                    && h.name().equalsIgnoreCase("customer_account")));
+            assertTrue(hits.stream().anyMatch(h -> h.kind() == net.thevpc.dbclient.core.session.SchemaSearchService.Kind.VIEW
+                    && h.name().equalsIgnoreCase("customer_summary")));
+            assertTrue(hits.stream().anyMatch(h -> h.kind() == net.thevpc.dbclient.core.session.SchemaSearchService.Kind.COLUMN
+                    && h.name().equalsIgnoreCase("customer_name")
+                    && h.table().equalsIgnoreCase("customer_account")));
+            var seqHits = net.thevpc.dbclient.core.session.SchemaSearchService.search(session, "seq", 200);
+            assertTrue(seqHits.stream().anyMatch(h -> h.kind() == net.thevpc.dbclient.core.session.SchemaSearchService.Kind.SEQUENCE
+                    && h.name().equalsIgnoreCase("customer_seq")));
+            assertTrue(net.thevpc.dbclient.core.session.SchemaSearchService.search(session, "customer", 1).size() == 1);
+        }
+    }
 }

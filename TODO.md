@@ -103,3 +103,4 @@ Legend: `[ ]` pending, `[~]` partial, `[x]` done.
 - [x] Delete selected result rows by primary key in a transaction
 - [x] ER-style schema diagram with zoom and PNG export
 - [x] Value distribution dialog with counts, percentages and TSV copy
+- [x] Database object search across tables, views, columns, routines, sequences and triggers

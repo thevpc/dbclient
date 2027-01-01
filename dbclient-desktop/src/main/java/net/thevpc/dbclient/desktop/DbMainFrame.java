@@ -33,6 +33,7 @@ import net.thevpc.dbclient.desktop.ui.ImportDataDialog;
 import net.thevpc.dbclient.desktop.ui.PluginsDialog;
 import net.thevpc.dbclient.desktop.ui.ServerManagerDialog;
 import net.thevpc.dbclient.desktop.ui.ScheduledTasksDialog;
+import net.thevpc.dbclient.desktop.ui.SchemaSearchDialog;
 import net.thevpc.dbclient.desktop.ui.SqlBookmarksDialog;
 import net.thevpc.dbclient.desktop.ui.SettingsDialog;
 import net.thevpc.dbclient.desktop.ui.SqlEditorPanel;
@@ -499,6 +500,7 @@ public final class DbMainFrame extends JFrame implements DbShell {
         addItem(tools, "SQL Bookmarks…", DbIcons.Kind.HISTORY, null, () -> new SqlBookmarksDialog(this, config).setVisible(true));
         addItem(tools, "Scheduled Tasks…", DbIcons.Kind.PLAY, null, () -> new ScheduledTasksDialog(this, kernel).setVisible(true));
         addItem(tools, "Search Data…", DbIcons.Kind.SEARCH, KeyStroke.getKeyStroke(KeyEvent.VK_F, menuMask() | InputEvent.ALT_DOWN_MASK), this::showDataSearch);
+        addItem(tools, "Find Database Object…", DbIcons.Kind.SEARCH, null, this::showSchemaSearch);
         addItem(tools, "Import Data…", DbIcons.Kind.EXPORT, null, this::showImportData);
         addItem(tools, "Dump / Restore…", DbIcons.Kind.EXPORT, null, this::showDumpRestore);
         addItem(tools, "Driver Manager…", DbIcons.Kind.DATABASE, null, () -> new DriverManagerDialog(this, kernel).setVisible(true));
@@ -1090,6 +1092,11 @@ public final class DbMainFrame extends JFrame implements DbShell {
     private void showDataSearch() {
         DbConnectionInfo c = selectedOrActiveConnection();
         new DataSearchDialog(this, this, kernel, c == null ? null : c.id()).setVisible(true);
+    }
+
+    private void showSchemaSearch() {
+        DbConnectionInfo c = selectedOrActiveConnection();
+        new SchemaSearchDialog(this, this, kernel, c == null ? null : c.id()).setVisible(true);
     }
 
     private void showImportData() {

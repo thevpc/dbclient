@@ -475,3 +475,14 @@ Value Distribution	توزيع القيم
 Value distribution…	توزيع القيم…
 Count	العدد
 Percent	النسبة المئوية
+Find Database Object	البحث عن كائن قاعدة بيانات
+Find Database Object…	البحث عن كائن قاعدة بيانات…
+Object type	نوع الكائن
+Object	الكائن
+Detail	التفاصيل
+hit(s)	نتيجة (نتائج)
+Enter a search name	أدخل اسم البحث
+Search failed: 	فشل البحث: 
+Enter an object or column name	أدخل اسم كائن أو عمود
+Search schema objects	البحث في كائنات المخطط
+Open	فتح
