@@ -53,6 +53,7 @@ public final class ConnectionSidebar extends JPanel {
     private final JTree tree = new JTree(model);
     private final Map<String, List<TableInfo>> tableCache = new HashMap<>();
     private final Map<String, List<TableColumn>> columnCache = new HashMap<>();
+    private final Map<String, List<ExtraEntry>> extraCache = new HashMap<>();
     private final Runnable themeListener = this::applyTheme;
 
     public ConnectionSidebar(DbMainFrame frame) {
@@ -66,7 +67,7 @@ public final class ConnectionSidebar extends JPanel {
         header.setBorder(new EmptyBorder(10, 10, 8, 10));
         JPanel titleRow = new JPanel(new BorderLayout());
         titleRow.setOpaque(false);
-        JLabel title = new JLabel("Connections");
+        JLabel title = new JLabel(DbI18n.tr("Connections"));
         title.setFont(DbFonts.ui(Font.BOLD, 13f));
         title.setForeground(DbTheme.text());
         titleRow.add(title, BorderLayout.WEST);
@@ -106,6 +107,7 @@ public final class ConnectionSidebar extends JPanel {
         tree.setOpaque(false);
         tree.setBackground(DbTheme.surface());
         tree.setToggleClickCount(0);
+        tree.getAccessibleContext().setAccessibleName(DbI18n.tr("Connections"));
         ToolTipManager.sharedInstance().registerComponent(tree);
         tree.addTreeWillExpandListener(new javax.swing.event.TreeWillExpandListener() {
             @Override
@@ -196,6 +198,7 @@ public final class ConnectionSidebar extends JPanel {
         }
         tableCache.clear();
         columnCache.clear();
+        extraCache.clear();
         rebuildTree();
     }
 
@@ -207,41 +210,87 @@ public final class ConnectionSidebar extends JPanel {
         String query = filterField.getText() == null ? "" : filterField.getText().trim().toLowerCase(Locale.ROOT);
         root.removeAllChildren();
         List<DbConnectionInfo> connections = frame.config().connections();
+        Map<String, List<DbConnectionInfo>> grouped = new java.util.LinkedHashMap<>();
         for (DbConnectionInfo info : connections) {
-            boolean connected = frame.sessions().isOpen(info.id());
-            Node connectionNode = new ConnectionNode(info, connected);
-            List<TableInfo> cachedTables = tableCache.get(info.id() + "|all");
-            boolean connectionMatches = query.isEmpty()
-                    || info.name().toLowerCase(Locale.ROOT).contains(query)
-                    || info.driverId().toLowerCase(Locale.ROOT).contains(query)
-                    || info.url().toLowerCase(Locale.ROOT).contains(query);
-            boolean anyTable = cachedTables != null && cachedTables.stream()
-                    .anyMatch(t -> t.name().toLowerCase(Locale.ROOT).contains(query)
-                            || (t.schema() != null && t.schema().toLowerCase(Locale.ROOT).contains(query)));
-            if (!query.isEmpty() && !connectionMatches && !anyTable) {
+            String group = frame.config().connectionGroup(info.id());
+            grouped.computeIfAbsent(group == null ? "" : group.trim(), k -> new ArrayList<>()).add(info);
+        }
+        for (Map.Entry<String, List<DbConnectionInfo>> ge : grouped.entrySet()) {
+            String groupName = ge.getKey();
+            boolean groupMatches = !groupName.isEmpty() && query.contains(groupName.toLowerCase(Locale.ROOT));
+            List<ConnectionNode> nodes = new ArrayList<>();
+            for (DbConnectionInfo info : ge.getValue()) {
+                ConnectionNode node = buildConnectionNode(info, query, groupMatches);
+                if (node != null) {
+                    nodes.add(node);
+                }
+            }
+            if (nodes.isEmpty()) {
                 continue;
             }
-            if (connected) {
-                for (String kind : List.of("Tables", "Views")) {
-                    FolderNode folder = new FolderNode(info, kind);
+            if (groupName.isEmpty()) {
+                for (ConnectionNode n : nodes) {
+                    root.add(n);
+                }
+            } else {
+                GroupNode groupNode = new GroupNode(groupName);
+                for (ConnectionNode n : nodes) {
+                    groupNode.add(n);
+                }
+                root.add(groupNode);
+            }
+        }
+        model.setRoot(root);
+        model.reload();
+        SwingUtilities.invokeLater(() -> {
+            for (int i = 0; i < root.getChildCount(); i++) {
+                Object child = root.getChildAt(i);
+                if (child instanceof GroupNode) {
+                    TreePath gp = new TreePath(new Object[]{root, child});
+                    tree.expandPath(gp);
+                } else {
+                    tree.expandPath(new TreePath(new Object[]{root, child}));
+                }
+            }
+        });
+    }
+
+    private ConnectionNode buildConnectionNode(DbConnectionInfo info, String query, boolean groupMatches) {
+        boolean connected = frame.sessions().isOpen(info.id());
+        ConnectionNode connectionNode = new ConnectionNode(info, connected);
+        List<TableInfo> cachedTables = tableCache.get(info.id() + "|all");
+        boolean connectionMatches = groupMatches || query.isEmpty()
+                || info.name().toLowerCase(Locale.ROOT).contains(query)
+                || info.driverId().toLowerCase(Locale.ROOT).contains(query)
+                || info.url().toLowerCase(Locale.ROOT).contains(query);
+        boolean anyTable = cachedTables != null && cachedTables.stream()
+                .anyMatch(t -> t.name().toLowerCase(Locale.ROOT).contains(query)
+                        || (t.schema() != null && t.schema().toLowerCase(Locale.ROOT).contains(query)));
+        if (!query.isEmpty() && !connectionMatches && !anyTable) {
+            return null;
+        }
+        if (connected) {
+            for (String kind : List.of("Tables", "Views", "Routines", "Sequences", "Triggers")) {
+                FolderNode folder = new FolderNode(info, kind);
+                if (kind.equals("Tables") || kind.equals("Views")) {
                     List<TableInfo> cached = tableCache.get(info.id() + "|" + kind);
                     if (cached != null) {
                         populateFolder(folder, cached, query, connectionMatches);
                     } else {
                         folder.add(new LoadingNode());
                     }
-                    connectionNode.add(folder);
+                } else {
+                    List<ExtraEntry> cached = extraCache.get(info.id() + "|" + kind);
+                    if (cached != null) {
+                        populateExtraFolder(folder, cached, query, connectionMatches);
+                    } else {
+                        folder.add(new LoadingNode());
+                    }
                 }
+                connectionNode.add(folder);
             }
-            root.add(connectionNode);
         }
-        model.setRoot(root);
-        model.reload();
-        SwingUtilities.invokeLater(() -> {
-            for (int i = 0; i < root.getChildCount(); i++) {
-                tree.expandPath(new TreePath(new Object[]{root, root.getChildAt(i)}));
-            }
-        });
+        return connectionNode;
     }
 
     private boolean isAttached(DefaultMutableTreeNode node) {
@@ -270,8 +319,27 @@ public final class ConnectionSidebar extends JPanel {
         }
     }
 
+    private void populateExtraFolder(FolderNode folder, List<ExtraEntry> entries, String query, boolean connectionMatches) {
+        folder.removeAllChildren();
+        boolean added = false;
+        for (ExtraEntry entry : entries) {
+            if (!query.isEmpty() && !connectionMatches && !entry.label().toLowerCase(Locale.ROOT).contains(query)) {
+                continue;
+            }
+            folder.add(new ExtraNode(folder.connection, entry, folder.kind));
+            added = true;
+        }
+        if (!added) {
+            folder.add(new EmptyNode(query.isEmpty() ? "No entries" : "No matches"));
+        }
+    }
+
     private void loadFolder(FolderNode folder) {
         if (folder.loading || !isAttached(folder)) {
+            return;
+        }
+        if (!folder.kind.equals("Tables") && !folder.kind.equals("Views")) {
+            loadExtraFolder(folder);
             return;
         }
         String key = folder.connection.info.id() + "|" + folder.kind;
@@ -319,6 +387,66 @@ public final class ConnectionSidebar extends JPanel {
                     tableCache.put(folder.connection.info.id() + "|all", allCached);
                     String query = filterField.getText() == null ? "" : filterField.getText().trim().toLowerCase(Locale.ROOT);
                     populateFolder(folder, filtered, query, false);
+                    model.nodeStructureChanged(folder);
+                } catch (Exception e) {
+                    folder.removeAllChildren();
+                    folder.add(new EmptyNode("Error loading"));
+                    model.nodeStructureChanged(folder);
+                }
+            }
+        }.execute();
+    }
+
+    private void loadExtraFolder(FolderNode folder) {
+        String key = folder.connection.info.id() + "|" + folder.kind;
+        List<ExtraEntry> cached = extraCache.get(key);
+        if (cached != null) {
+            String query = filterField.getText() == null ? "" : filterField.getText().trim().toLowerCase(Locale.ROOT);
+            populateExtraFolder(folder, cached, query, false);
+            model.nodeStructureChanged(folder);
+            return;
+        }
+        JdbcSession session = frame.sessions().get(folder.connection.info.id());
+        if (session == null) {
+            return;
+        }
+        folder.loading = true;
+        new SwingWorker<List<ExtraEntry>, Void>() {
+            @Override
+            protected List<ExtraEntry> doInBackground() {
+                List<ExtraEntry> entries = new ArrayList<>();
+                if (folder.kind.equals("Routines")) {
+                    for (var r : session.routines()) {
+                        String label = (r.schema() == null || r.schema().isBlank() ? "" : r.schema() + ".")
+                                + r.name() + "  [" + r.type() + "]";
+                        entries.add(new ExtraEntry(label, r, null, null));
+                    }
+                } else if (folder.kind.equals("Sequences")) {
+                    for (var s : session.sequences()) {
+                        String label = (s.schema() == null || s.schema().isBlank() ? "" : s.schema() + ".") + s.name();
+                        entries.add(new ExtraEntry(label, null, s, null));
+                    }
+                } else if (folder.kind.equals("Triggers")) {
+                    for (var t : session.triggers()) {
+                        String label = (t.schema() == null || t.schema().isBlank() ? "" : t.schema() + ".")
+                                + t.name() + "  on " + t.table() + (t.event() == null ? "" : "  [" + t.event() + "]");
+                        entries.add(new ExtraEntry(label, null, null, t));
+                    }
+                }
+                return entries;
+            }
+
+            @Override
+            protected void done() {
+                folder.loading = false;
+                if (!isAttached(folder)) {
+                    return;
+                }
+                try {
+                    List<ExtraEntry> entries = get();
+                    extraCache.put(key, entries);
+                    String query = filterField.getText() == null ? "" : filterField.getText().trim().toLowerCase(Locale.ROOT);
+                    populateExtraFolder(folder, entries, query, false);
                     model.nodeStructureChanged(folder);
                 } catch (Exception e) {
                     folder.removeAllChildren();
@@ -413,6 +541,17 @@ public final class ConnectionSidebar extends JPanel {
             } else {
                 frame.connectAsync(t.connection.info.id());
             }
+        } else if (node instanceof GroupNode) {
+            TreePath path = tree.getSelectionPath();
+            if (path != null) {
+                if (tree.isExpanded(path)) {
+                    tree.collapsePath(path);
+                } else {
+                    tree.expandPath(path);
+                }
+            }
+        } else if (node instanceof ExtraNode ex) {
+            showExtraDdl(ex);
         } else if (node instanceof FolderNode f) {
             JdbcSession session = frame.sessions().get(f.connection.info.id());
             if (session != null) {
@@ -450,6 +589,12 @@ public final class ConnectionSidebar extends JPanel {
             } else {
                 addMenuItem(menu, "Disconnect", DbIcons.Kind.DISCONNECT, () -> frame.disconnectConnection(info.id()));
                 addMenuItem(menu, "New SQL Editor", DbIcons.Kind.QUERY, () -> frame.openSqlEditorForConnection(info, ""));
+                addMenuItem(menu, "Dump / Restore…", DbIcons.Kind.EXPORT, () -> {
+                    JdbcSession s = frame.sessions().get(info.id());
+                    if (s != null) {
+                        new DumpRestoreDialog(frame, s).setVisible(true);
+                    }
+                });
                 addMenuItem(menu, "Refresh schema", DbIcons.Kind.REFRESH, this::refresh);
             }
             menu.addSeparator();
@@ -474,7 +619,17 @@ public final class ConnectionSidebar extends JPanel {
             });
             addMenuItem(menu, "Show structure…", DbIcons.Kind.COLUMN, () -> {
                 if (session != null) {
-                    new TableStructureDialog(frame, session, tableNode.table).setVisible(true);
+                    new TableStructureDialog(frame, frame, session, tableNode.table).setVisible(true);
+                }
+            });
+            addMenuItem(menu, "Copy table to…", DbIcons.Kind.COPY, () -> {
+                if (session != null) {
+                    new TableCopyDialog(frame, frame, session, tableNode.table).setVisible(true);
+                }
+            });
+            addMenuItem(menu, "Alter table…", DbIcons.Kind.EDIT, () -> {
+                if (session != null) {
+                    new AlterTableDialog(frame, frame, session, tableNode.table).setVisible(true);
                 }
             });
             menu.addSeparator();
@@ -489,8 +644,15 @@ public final class ConnectionSidebar extends JPanel {
             }
         } else if (last instanceof FolderNode folder) {
             addMenuItem(menu, "Refresh", DbIcons.Kind.REFRESH, () -> refreshSchema(folder));
+        } else if (last instanceof ExtraNode extra) {
+            addMenuItem(menu, "Show DDL…", DbIcons.Kind.CODE, () -> showExtraDdl(extra));
+            JMenuItem copy = new JMenuItem(DbI18n.tr("Copy name"));
+            copy.setIcon(DbIcons.of(DbIcons.Kind.COPY, 14));
+            copy.addActionListener(ev -> Toolkit.getDefaultToolkit().getSystemClipboard()
+                    .setContents(new StringSelection(extra.entry.label()), null));
+            menu.add(copy);
         } else if (last instanceof ColumnNode column) {
-            JMenuItem copy = new JMenuItem("Copy column name");
+            JMenuItem copy = new JMenuItem(DbI18n.tr("Copy column name"));
             copy.addActionListener(ev -> Toolkit.getDefaultToolkit().getSystemClipboard()
                     .setContents(new StringSelection(column.column.name()), null));
             menu.add(copy);
@@ -498,6 +660,28 @@ public final class ConnectionSidebar extends JPanel {
         if (menu.getComponentCount() > 0) {
             menu.show(tree, e.getX(), e.getY());
         }
+    }
+
+    private void showExtraDdl(ExtraNode node) {
+        JdbcSession session = frame.sessions().get(node.connection.info.id());
+        if (session == null) {
+            return;
+        }
+        String title;
+        String ddl;
+        if (node.entry.routine() != null) {
+            title = node.entry.label();
+            ddl = net.thevpc.dbclient.core.sql.SchemaDdlGenerator.generateRoutineDdl(session, node.entry.routine());
+        } else if (node.entry.sequence() != null) {
+            title = node.entry.label();
+            ddl = net.thevpc.dbclient.core.sql.SchemaDdlGenerator.generateSequenceDdl(session, node.entry.sequence());
+        } else if (node.entry.trigger() != null) {
+            title = node.entry.label();
+            ddl = net.thevpc.dbclient.core.sql.SchemaDdlGenerator.generateTriggerDdl(session, node.entry.trigger());
+        } else {
+            return;
+        }
+        new DdlViewerDialog(frame, frame, session, title, ddl).setVisible(true);
     }
 
     private static void addMenuItem(JPopupMenu menu, String label, DbIcons.Kind icon, Runnable action) {
@@ -522,6 +706,24 @@ public final class ConnectionSidebar extends JPanel {
         abstract DbConnectionInfo connectionInfo();
     }
 
+    private static final class GroupNode extends Node {
+        final String name;
+
+        GroupNode(String name) {
+            this.name = name;
+        }
+
+        @Override
+        String label() {
+            return name;
+        }
+
+        @Override
+        DbConnectionInfo connectionInfo() {
+            return null;
+        }
+    }
+
     private static final class ConnectionNode extends Node {
         final DbConnectionInfo info;
         final boolean connected;
@@ -533,7 +735,7 @@ public final class ConnectionSidebar extends JPanel {
 
         @Override
         String label() {
-            return info.name();
+            return info.displayLabel();
         }
 
         @Override
@@ -606,6 +808,33 @@ public final class ConnectionSidebar extends JPanel {
         }
     }
 
+    private record ExtraEntry(String label, net.thevpc.dbclient.core.session.RoutineInfo routine,
+                              net.thevpc.dbclient.core.session.SequenceInfo sequence,
+                              net.thevpc.dbclient.core.session.TriggerInfo trigger) {
+    }
+
+    private static final class ExtraNode extends Node {
+        final ConnectionNode connection;
+        final ExtraEntry entry;
+        final String kind;
+
+        ExtraNode(ConnectionNode connection, ExtraEntry entry, String kind) {
+            this.connection = connection;
+            this.entry = entry;
+            this.kind = kind;
+        }
+
+        @Override
+        String label() {
+            return entry.label();
+        }
+
+        @Override
+        DbConnectionInfo connectionInfo() {
+            return connection.info;
+        }
+    }
+
     private static final class LoadingNode extends Node {
         @Override
         String label() {
@@ -644,11 +873,25 @@ public final class ConnectionSidebar extends JPanel {
             if (value instanceof Node node) {
                 setText(node.label());
                 setToolTipText(null);
-                if (node instanceof ConnectionNode c) {
-                    setIcon(DbIcons.of(DbIcons.Kind.DATABASE, 15, c.connected ? DbTheme.success() : DbTheme.textMuted()));
+                if (node instanceof GroupNode g) {
+                    setIcon(DbIcons.of(expanded ? DbIcons.Kind.FOLDER_OPEN : DbIcons.Kind.FOLDER, 15, DbTheme.accent()));
+                    setFont(DbFonts.ui(Font.BOLD, 12f));
+                } else if (node instanceof ConnectionNode c) {
+                    Color tagColor = DbUi.connectionColor(c.info.colorTag());
+                    setIcon(DbIcons.of(DbIcons.Kind.DATABASE, 15,
+                            c.connected ? tagColor : DbTheme.textMuted()));
                     setFont(DbFonts.ui(c.connected ? Font.BOLD : Font.PLAIN, 12.5f));
-                    setToolTipText(c.info.name() + " — " + c.info.url());
-                } else if (node instanceof FolderNode f) {
+                    setToolTipText(c.info.name() + " — " + c.info.routeLabel() + " — " + c.info.url());
+                } else if (node instanceof GroupNode) {
+            TreePath path = tree.getSelectionPath();
+            if (path != null) {
+                if (tree.isExpanded(path)) {
+                    tree.collapsePath(path);
+                } else {
+                    tree.expandPath(path);
+                }
+            }
+        } else if (node instanceof FolderNode f) {
                     setIcon(DbIcons.of(expanded ? DbIcons.Kind.FOLDER_OPEN : DbIcons.Kind.FOLDER, 15, DbTheme.accent()));
                     setFont(DbFonts.ui(Font.BOLD, 11.5f));
                 } else if (node instanceof TableNode t) {
@@ -666,6 +909,14 @@ public final class ConnectionSidebar extends JPanel {
                     setToolTipText(col.column.name() + " " + col.column.typeName()
                             + (col.column.nullable() ? "" : " NOT NULL")
                             + (col.column.primaryKey() ? " PRIMARY KEY" : ""));
+                } else if (node instanceof ExtraNode ex) {
+                    DbIcons.Kind ik = switch (ex.kind) {
+                        case "Routines" -> DbIcons.Kind.CODE;
+                        case "Sequences" -> DbIcons.Kind.KEY;
+                        default -> DbIcons.Kind.INFO;
+                    };
+                    setIcon(DbIcons.of(ik, 14, DbTheme.textMuted()));
+                    setFont(DbFonts.mono(Font.PLAIN, 12f));
                 } else if (node instanceof LoadingNode || node instanceof EmptyNode) {
                     setIcon(null);
                     setFont(DbFonts.ui(Font.ITALIC, 11.5f));

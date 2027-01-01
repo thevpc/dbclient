@@ -15,6 +15,8 @@ import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JPasswordField;
+import javax.swing.JSpinner;
+import javax.swing.SpinnerNumberModel;
 import javax.swing.JTextField;
 import javax.swing.SwingWorker;
 import javax.swing.border.EmptyBorder;
@@ -42,6 +44,7 @@ public final class ConnectionDialog extends JDialog {
         }
     }
 
+    private final DbClientKernel kernel;
     private final DbDriverManager driverManager;
     private final DbConnectionInfo original;
     private final List<DbDriverProvider> providers;
@@ -53,17 +56,34 @@ public final class ConnectionDialog extends JDialog {
     private final JTextField hostField = new JTextField("localhost", 12);
     private final JTextField portField = new JTextField(5);
     private final JTextField databaseField = new JTextField(12);
+    private final JSpinner loginTimeoutSpinner = new JSpinner(new SpinnerNumberModel(0, 0, 3600, 5));
+    private final JComboBox<String> isolationCombo = new JComboBox<>(new String[]{
+            "", "READ_UNCOMMITTED", "READ_COMMITTED", "REPEATABLE_READ", "SERIALIZABLE"});
+    private final JTextField extraField = new JTextField(26);
+    private final JTextField sshHostField = new JTextField(10);
+    private final JTextField sshPortField = new JTextField(4);
+    private final JTextField sshUserField = new JTextField(8);
+    private final JPasswordField sshPasswordField = new JPasswordField(8);
+    private final JTextField sshLocalPortField = new JTextField(4);
+    private final JTextField sshKeyField = new JTextField(16);
+    private final JPasswordField sshKeyPassphraseField = new JPasswordField(8);
+    private final JComboBox<String> proxyTypeCombo = new JComboBox<>(new String[]{"none", "socks5", "http"});
+    private final JTextField proxyHostField = new JTextField(12);
+    private final JTextField proxyPortField = new JTextField(5);
+    private final JComboBox<String> colorCombo = new JComboBox<>(new String[]{"blue", "green", "amber", "red", "purple"});
+    private final JTextField groupField = new JTextField(14);
     private JButton buildUrlButton;
-    private final JCheckBox autoCommitCheck = new JCheckBox("Auto-commit", true);
-    private final JCheckBox readOnlyCheck = new JCheckBox("Read-only");
+    private final JCheckBox autoCommitCheck = new JCheckBox(DbI18n.tr("Auto-commit"), true);
+    private final JCheckBox readOnlyCheck = new JCheckBox(DbI18n.tr("Read-only"));
     private final JLabel hintLabel = DbUi.mutedLabel("");
-    private final JLabel testLabel = new JLabel(" ");
+    private final JLabel testLabel = new JLabel(DbI18n.tr(" "));
     private final JButton testButton = DbUi.button("Test", DbIcons.Kind.CHECK, "Test the connection", this::testConnection);
     private String lastSampleUrl;
     private Result result;
 
     public ConnectionDialog(Window owner, DbClientKernel kernel, DbConnectionInfo existing) {
-        super(owner, existing == null ? "New Connection" : "Edit Connection", ModalityType.APPLICATION_MODAL);
+        super(owner, existing == null ? DbI18n.tr("New Connection") : "Edit Connection", ModalityType.APPLICATION_MODAL);
+        this.kernel = kernel;
         this.driverManager = kernel.driverManager();
         this.original = existing;
         this.providers = kernel.registry().extensions(DbDriverProvider.class);
@@ -76,8 +96,9 @@ public final class ConnectionDialog extends JDialog {
         buildUi();
         populate(existing);
         pack();
-        setMinimumSize(new Dimension(620, 420));
+        setMinimumSize(new Dimension(760, 520));
         setLocationRelativeTo(owner);
+        DbUi.enableEscapeClose(this);
         DbTheme.addChangeListener(this::repaint);
     }
 
@@ -107,7 +128,7 @@ public final class ConnectionDialog extends JDialog {
         gc.fill = GridBagConstraints.NONE;
 
         gc.gridx = 0; addRow(form, gc, 0, "Name", nameField);
-        DbUi.styleField(nameField, "My database");
+        DbUi.styleField(nameField, "e.g. Local Postgres or Remote Postgres (SSH)");
         driverCombo.setMaximumRowCount(14);
         addRow(form, gc, 1, "Driver", driverCombo);
         JPanel urlPanel = new JPanel(new BorderLayout(8, 2));
@@ -149,6 +170,63 @@ public final class ConnectionDialog extends JDialog {
         options.add(Box.createHorizontalStrut(18));
         options.add(readOnlyCheck);
         addRow(form, gc, 7, "Options", options);
+        isolationCombo.setRenderer(new javax.swing.DefaultListCellRenderer() {
+            @Override
+            public java.awt.Component getListCellRendererComponent(javax.swing.JList<?> list, Object value,
+                                                                  int index, boolean isSelected, boolean cellHasFocus) {
+                Object text = value == null || value.toString().isEmpty() ? "Default (driver)" : value;
+                return super.getListCellRendererComponent(list, text, index, isSelected, cellHasFocus);
+            }
+        });
+        addRow(form, gc, 8, "Isolation", isolationCombo);
+        addRow(form, gc, 9, "Login timeout (s)", loginTimeoutSpinner);
+        DbUi.styleField(extraField, "key=value; key2=value2  (e.g. sslmode=require)");
+        extraField.setToolTipText("Driver properties separated by ';' or newlines; SSH extras: ssh.jump=bastion, ssh.proxyCommand=..., ssh.option.StrictHostKeyChecking=accept-new");
+        addRow(form, gc, 10, "Extra properties", extraField);
+        JPanel sshPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+        sshPanel.setOpaque(false);
+        DbUi.styleField(sshHostField, "host");
+        sshHostField.setToolTipText("SSH server alias/host. When set, the JDBC URL above is resolved on the SSH server and reached through 127.0.0.1:<local port>.");
+        urlField.setToolTipText("Without SSH host: resolved on this machine (e.g. your local Postgres). With SSH host: resolved on the remote SSH machine.");
+        DbUi.styleField(sshPortField, "22");
+        DbUi.styleField(sshUserField, "user");
+        DbUi.styleField(sshPasswordField, "password");
+        DbUi.styleField(sshLocalPortField, "0=auto");
+        sshPortField.setText("22");
+        sshLocalPortField.setText("0");
+        sshPanel.add(sshHostField);
+        sshPanel.add(DbUi.mutedLabel("Port"));
+        sshPanel.add(sshPortField);
+        sshPanel.add(DbUi.mutedLabel("User"));
+        sshPanel.add(sshUserField);
+        sshPanel.add(DbUi.mutedLabel("Password"));
+        sshPanel.add(sshPasswordField);
+        sshPanel.add(DbUi.mutedLabel("Local port"));
+        sshPanel.add(sshLocalPortField);
+        addRow(form, gc, 11, "SSH tunnel", sshPanel);
+        JPanel sshKeyPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+        sshKeyPanel.setOpaque(false);
+        DbUi.styleField(sshKeyField, "~/.ssh/id_rsa (optional)");
+        sshKeyField.setToolTipText("Leave SSH password blank to use system ssh (reads ~/.ssh/config, keys, ssh-agent, ProxyJump, ed25519)");
+        DbUi.styleField(sshKeyPassphraseField, "key passphrase");
+        sshKeyField.setPreferredSize(new Dimension(220, 26));
+        sshKeyPanel.add(sshKeyField);
+        sshKeyPanel.add(DbUi.mutedLabel("Passphrase"));
+        sshKeyPanel.add(sshKeyPassphraseField);
+        addRow(form, gc, 12, "SSH key", sshKeyPanel);
+        JPanel proxyPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+        proxyPanel.setOpaque(false);
+        proxyPanel.add(proxyTypeCombo);
+        DbUi.styleField(proxyHostField, "proxy host");
+        proxyHostField.setToolTipText("SOCKS5 works for direct JDBC and SSH tunnels; HTTP CONNECT is used for SSH tunnels.");
+        proxyPanel.add(DbUi.mutedLabel("Host"));
+        proxyPanel.add(proxyHostField);
+        proxyPanel.add(DbUi.mutedLabel("Port"));
+        proxyPanel.add(proxyPortField);
+        addRow(form, gc, 13, "Proxy", proxyPanel);
+        addRow(form, gc, 14, "Color tag", colorCombo);
+        DbUi.styleField(groupField, "optional folder/group");
+        addRow(form, gc, 15, "Group", groupField);
 
         content.add(form, BorderLayout.CENTER);
 
@@ -252,6 +330,22 @@ public final class ConnectionDialog extends JDialog {
             passwordField.setText(existing.password());
             autoCommitCheck.setSelected(existing.autoCommit());
             readOnlyCheck.setSelected(existing.readOnly());
+            loginTimeoutSpinner.setValue(existing.loginTimeoutSeconds());
+            isolationCombo.setSelectedItem(existing.isolation() == null ? "" : existing.isolation());
+            extraField.setText(existing.extraProperties());
+            sshHostField.setText(existing.sshHost());
+            sshPortField.setText(Integer.toString(existing.sshPort()));
+            sshUserField.setText(existing.sshUser());
+            sshPasswordField.setText(existing.sshPassword());
+            sshLocalPortField.setText(Integer.toString(existing.sshLocalPort()));
+            sshKeyField.setText(existing.sshKeyPath());
+            sshKeyPassphraseField.setText(existing.sshKeyPassphrase());
+            var proxy = net.thevpc.dbclient.core.config.DbProxyConfig.parse(existing.extraProperties());
+            proxyTypeCombo.setSelectedItem(proxy.enabled() ? (proxy.isSocks() ? "socks5" : "http") : "none");
+            proxyHostField.setText(proxy.host());
+            proxyPortField.setText(proxy.port() > 0 ? Integer.toString(proxy.port()) : "");
+            colorCombo.setSelectedItem(existing.colorTag() == null ? "blue" : existing.colorTag());
+            groupField.setText(kernel.config().connectionGroup(existing.id()));
             boolean found = false;
             for (int i = 0; i < driverCombo.getItemCount(); i++) {
                 if (driverCombo.getItemAt(i).provider().id().equals(existing.driverId())) {
@@ -298,10 +392,39 @@ public final class ConnectionDialog extends JDialog {
             throw new IllegalArgumentException("JDBC URL is required");
         }
         String id = original == null ? DbConnectionInfo.newId() : original.id();
-        String color = original == null ? "blue" : original.colorTag();
+        String color = (String) colorCombo.getSelectedItem();
+        if (color == null || color.isBlank()) {
+            color = "blue";
+        }
+        int timeout = (Integer) loginTimeoutSpinner.getValue();
+        String isolation = (String) isolationCombo.getSelectedItem();
+        int sshPort;
+        try {
+            sshPort = Integer.parseInt(sshPortField.getText().trim());
+        } catch (RuntimeException e) {
+            sshPort = 22;
+        }
+        int sshLocalPort;
+        try {
+            sshLocalPort = Integer.parseInt(sshLocalPortField.getText().trim());
+        } catch (RuntimeException e) {
+            sshLocalPort = 0;
+        }
+        int proxyPort;
+        try {
+            proxyPort = Integer.parseInt(proxyPortField.getText().trim());
+        } catch (RuntimeException e) {
+            proxyPort = 0;
+        }
+        String proxyType = (String) proxyTypeCombo.getSelectedItem();
+        String extra = net.thevpc.dbclient.core.config.DbProxyConfig.merge(
+                extraField.getText(), proxyType, proxyHostField.getText(), proxyPort);
         return new DbConnectionInfo(id, name, item.provider().id(), url, userField.getText(),
                 new String(passwordField.getPassword()), autoCommitCheck.isSelected(),
-                readOnlyCheck.isSelected(), color);
+                readOnlyCheck.isSelected(), color, timeout, isolation == null ? "" : isolation,
+                extra, sshHostField.getText().trim(), sshPort, sshUserField.getText().trim(),
+                new String(sshPasswordField.getPassword()), sshLocalPort,
+                sshKeyField.getText().trim(), new String(sshKeyPassphraseField.getPassword()));
     }
 
     private DbConnectionInfo collectValidated() {
@@ -335,7 +458,8 @@ public final class ConnectionDialog extends JDialog {
                 try {
                     get();
                     testLabel.setForeground(DbTheme.success());
-                    testLabel.setText("Connected successfully");
+                    String route = info.sshEnabled() ? " via SSH " + info.sshHost() : " (local/direct)";
+                    testLabel.setText("Connected successfully" + (route.length() > 45 ? route.substring(0, 42) + "..." : route));
                 } catch (Exception e) {
                     Throwable cause = e.getCause() == null ? e : e.getCause();
                     String msg = cause.getMessage() == null ? cause.toString() : cause.getMessage();
@@ -363,5 +487,9 @@ public final class ConnectionDialog extends JDialog {
     public Result openDialog() {
         setVisible(true);
         return result;
+    }
+
+    public String group() {
+        return groupField.getText() == null ? "" : groupField.getText().trim();
     }
 }
