@@ -841,4 +841,44 @@ class DbCoreTest {
             assertTrue(diff.rows().stream().anyMatch(r -> "CHANGED".equals(r[0]) && "25".equals(r[4])));
         }
     }
+
+    @Test
+    void jsonAndTsonImportSupportPreviewAndColumnMapping() throws Exception {
+        DbClientRegistry registry = new DbClientRegistry();
+        new CoreDbPlugin().init(new DbClientContext(registry, new DbConfig(null)));
+        DbDriverManager dm = new DbDriverManager(registry);
+        DbConnectionInfo info = new DbConnectionInfo("hjsmap", "H2 JSON Map", "h2",
+                "jdbc:h2:mem:dbclient_json_map;DB_CLOSE_DELAY=-1", "sa", "", true, false, "blue");
+        Path json = Files.createTempFile("dbclient-json-map-", ".json");
+        Files.writeString(json, "[{\"name\":\"Ada\",\"id\":1,\"extra\":\"x\"},{\"name\":\"Linus\",\"id\":2,\"extra\":\"y\"}]");
+        Path tson = Files.createTempFile("dbclient-tson-map-", ".tson");
+        Files.writeString(tson, "{ columns: [\"name\", \"id\", \"extra\"], rows: [[\"Grace\", 3, \"z\"], [\"Alan\", 4, \"w\"]] }");
+        try (JdbcSession session = JdbcSession.open(info, dm)) {
+            var setup = session.executeScript("create table json_people(person_name varchar(40), person_id int)", 10, 10);
+            assertTrue(setup.success(), setup::error);
+            var jsonImporter = new net.thevpc.dbclient.core.spi.JsonTableImporter();
+            var preview = jsonImporter.preview(json, false, Map.of(), 10);
+            assertNotNull(preview);
+            assertEquals(List.of("name", "id", "extra"), preview.sourceColumns());
+            assertEquals(2, preview.rows().size());
+            Map<String, Object> opts = new java.util.HashMap<>();
+            Map<Integer, String> mapping = new java.util.LinkedHashMap<>();
+            mapping.put(0, "person_name");
+            mapping.put(1, "person_id");
+            opts.put("columnMapping", mapping);
+            assertEquals(2, jsonImporter.importFile(session, "PUBLIC.JSON_PEOPLE", json, false, opts));
+
+            var tsonImporter = new net.thevpc.dbclient.core.spi.TsonTableImporter();
+            var tpreview = tsonImporter.preview(tson, false, Map.of(), 10);
+            assertNotNull(tpreview);
+            assertEquals(List.of("name", "id", "extra"), tpreview.sourceColumns());
+            assertEquals(2, tpreview.rows().size());
+            assertEquals(2, tsonImporter.importFile(session, "PUBLIC.JSON_PEOPLE", tson, false, opts));
+            var q = session.executeScript("select person_id, person_name from json_people order by person_id", 10, 10);
+            assertTrue(q.success(), q::error);
+            assertEquals(4, q.lastResult().rowCount());
+            assertEquals("Ada", q.lastResult().value(0, 1));
+            assertEquals("Grace", q.lastResult().value(2, 1));
+        }
+    }
 }

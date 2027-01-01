@@ -88,3 +88,4 @@ Legend: `[ ]` pending, `[~]` partial, `[x]` done.
 - [x] Result column statistics dialog (counts, nulls, distinct, min/max, sum/avg) with copy
 - [x] Export encoding option (CSV/TSV/JSON/XML/TSON/SQL) with UI selector
 - [x] Table data comparison across tables/connections (added/removed/changed diff result)
+- [x] JSON/TSON import preview and column mapping
