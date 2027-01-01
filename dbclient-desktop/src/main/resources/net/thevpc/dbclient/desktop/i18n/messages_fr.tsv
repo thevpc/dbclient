@@ -498,3 +498,6 @@ Clipboard loaded	Presse-papiers chargé
 Clipboard load failed: 	Échec du chargement du presse-papiers : 
 Duplicate row…	Dupliquer la ligne…
 Duplicate Row	Dupliquer la ligne
+Regex	Expression régulière
+Whole word	Mot entier
+Invalid regular expression	Expression régulière invalide

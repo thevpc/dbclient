@@ -498,3 +498,6 @@ Clipboard loaded	Zwischenablage geladen
 Clipboard load failed: 	Laden der Zwischenablage fehlgeschlagen: 
 Duplicate row…	Zeile duplizieren…
 Duplicate Row	Zeile duplizieren
+Regex	Regulärer Ausdruck
+Whole word	Ganzes Wort
+Invalid regular expression	Ungültiger regulärer Ausdruck

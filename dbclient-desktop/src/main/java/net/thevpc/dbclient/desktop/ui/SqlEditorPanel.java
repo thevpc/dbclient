@@ -87,6 +87,8 @@ public final class SqlEditorPanel extends JPanel {
     private final JTextField findField = new JTextField(18);
     private final JTextField replaceField = new JTextField(18);
     private final JCheckBox matchCaseCheck = new JCheckBox(DbI18n.tr("Match case"));
+    private final JCheckBox regexCheck = new JCheckBox(DbI18n.tr("Regex"));
+    private final JCheckBox wholeWordCheck = new JCheckBox(DbI18n.tr("Whole word"));
     private final JLabel replaceLabel = DbUi.mutedLabel("Replace");
     private final SqlCompletionProvider completionProvider = new SqlCompletionProvider();
     private final AutoCompletion autoCompletion;
@@ -290,12 +292,18 @@ public final class SqlEditorPanel extends JPanel {
         replaceField.setPreferredSize(new Dimension(180, 26));
         matchCaseCheck.setOpaque(false);
         matchCaseCheck.setFont(DbFonts.ui(Font.PLAIN, 11.5f));
+        regexCheck.setOpaque(false);
+        regexCheck.setFont(DbFonts.ui(Font.PLAIN, 11.5f));
+        wholeWordCheck.setOpaque(false);
+        wholeWordCheck.setFont(DbFonts.ui(Font.PLAIN, 11.5f));
         replaceLabel.setFont(DbFonts.ui(Font.PLAIN, 11.5f));
         findBar.add(DbUi.label("Find"));
         findBar.add(findField);
         findBar.add(replaceLabel);
         findBar.add(replaceField);
         findBar.add(matchCaseCheck);
+        findBar.add(regexCheck);
+        findBar.add(wholeWordCheck);
         findBar.add(DbUi.smallButton("Previous", null, "Find previous (Shift+Enter)", () -> find(false)));
         findBar.add(DbUi.smallButton("Next", null, "Find next (Enter)", () -> find(true)));
         findBar.add(DbUi.smallButton("Replace", DbIcons.Kind.EDIT, "Replace current match", this::replaceOne));
@@ -390,7 +398,8 @@ public final class SqlEditorPanel extends JPanel {
         ctx.setMatchCase(matchCaseCheck.isSelected());
         ctx.setSearchForward(true);
         ctx.setSearchWrap(true);
-        ctx.setRegularExpression(false);
+        ctx.setRegularExpression(regexCheck.isSelected());
+        ctx.setWholeWord(wholeWordCheck.isSelected());
         ctx.setSearchSelectionOnly(false);
         return ctx;
     }
@@ -413,8 +422,12 @@ public final class SqlEditorPanel extends JPanel {
         }
         SearchContext ctx = currentSearchContext();
         ctx.setSearchForward(forward);
-        SearchResult res = SearchEngine.find(editor, ctx);
-        setState(res.wasFound() ? "Match found" + (res.isWrapped() ? " (wrapped)" : "") : "No more matches", false);
+        try {
+            SearchResult res = SearchEngine.find(editor, ctx);
+            setState(res.wasFound() ? "Match found" + (res.isWrapped() ? " (wrapped)" : "") : "No more matches", false);
+        } catch (RuntimeException ex) {
+            setState(DbI18n.tr("Invalid regular expression"), false);
+        }
     }
 
     private void replaceOne() {
@@ -423,8 +436,12 @@ public final class SqlEditorPanel extends JPanel {
         }
         SearchContext ctx = currentSearchContext();
         ctx.setReplaceWith(replaceField.getText());
-        SearchResult res = SearchEngine.replace(editor, ctx);
-        setState(res.wasFound() ? "Replaced" : "No match to replace", false);
+        try {
+            SearchResult res = SearchEngine.replace(editor, ctx);
+            setState(res.wasFound() ? "Replaced" : "No match to replace", false);
+        } catch (RuntimeException ex) {
+            setState(DbI18n.tr("Invalid regular expression"), false);
+        }
     }
 
     private void replaceAll() {
@@ -433,9 +450,13 @@ public final class SqlEditorPanel extends JPanel {
         }
         SearchContext ctx = currentSearchContext();
         ctx.setReplaceWith(replaceField.getText());
-        SearchResult res = SearchEngine.replaceAll(editor, ctx);
-        setState("Replaced " + res.getCount() + " occurrence(s)", false);
-        shell.status("Replaced " + res.getCount() + " occurrence(s)");
+        try {
+            SearchResult res = SearchEngine.replaceAll(editor, ctx);
+            setState("Replaced " + res.getCount() + " occurrence(s)", false);
+            shell.status("Replaced " + res.getCount() + " occurrence(s)");
+        } catch (RuntimeException ex) {
+            setState(DbI18n.tr("Invalid regular expression"), false);
+        }
     }
 
     private void showPluginActions() {
@@ -1689,6 +1710,8 @@ public final class SqlEditorPanel extends JPanel {
         editorScroll.setBorder(BorderFactory.createEmptyBorder());
         findBar.setBackground(DbTheme.surfaceRaised());
         matchCaseCheck.setForeground(DbTheme.text());
+        regexCheck.setForeground(DbTheme.text());
+        wholeWordCheck.setForeground(DbTheme.text());
         messagesArea.setBackground(DbTheme.surfaceSunken());
         messagesArea.setForeground(DbTheme.text());
         messagesArea.setFont(DbFonts.mono(Font.PLAIN, 12f));

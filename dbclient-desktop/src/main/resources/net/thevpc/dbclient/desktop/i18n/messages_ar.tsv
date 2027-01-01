@@ -498,3 +498,6 @@ Clipboard loaded	تم تحميل الحافظة
 Clipboard load failed: 	فشل تحميل الحافظة: 
 Duplicate row…	تكرار الصف…
 Duplicate Row	تكرار الصف
+Regex	تعبير نمطي
+Whole word	كلمة كاملة
+Invalid regular expression	تعبير نمطي غير صالح

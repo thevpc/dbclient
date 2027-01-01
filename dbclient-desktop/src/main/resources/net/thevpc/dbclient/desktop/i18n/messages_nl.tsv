@@ -498,3 +498,6 @@ Clipboard loaded	Klembord geladen
 Clipboard load failed: 	Laden van klembord mislukt: 
 Duplicate row…	Rij dupliceren…
 Duplicate Row	Rij dupliceren
+Regex	Reguliere expressie
+Whole word	Heel woord
+Invalid regular expression	Ongeldige reguliere expressie
