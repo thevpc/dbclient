@@ -632,6 +632,11 @@ public final class ConnectionSidebar extends JPanel {
                     new AlterTableDialog(frame, frame, session, tableNode.table).setVisible(true);
                 }
             });
+            addMenuItem(menu, "Compare with…", DbIcons.Kind.ROWS, () -> {
+                if (session != null) {
+                    new TableCompareDialog(frame, frame, session, tableNode.table).setVisible(true);
+                }
+            });
             menu.addSeparator();
             for (DbExplorerAction action : frame.kernel().registry().extensions(DbExplorerAction.class)) {
                 DbActionContext ctx = new DbActionContext(frame, session, null, tableNode.table);

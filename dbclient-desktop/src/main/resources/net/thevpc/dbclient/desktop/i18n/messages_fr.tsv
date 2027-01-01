@@ -355,3 +355,19 @@ Max	Max
 Sum	Somme
 Avg	Moyenne
 rows	lignes
+Compare Table	Comparer la table
+Compare	Comparer
+Compare with…	Comparer avec…
+Compare rows and open a diff result	Comparer les lignes et ouvrir un résultat de différences
+Source	Source
+Key matching	Correspondance des clés
+Primary key columns, or all common columns	Colonnes de clé primaire, ou toutes les colonnes communes
+Comparing…	Comparaison…
+Comparison	Comparaison
+added	ajoutées
+removed	supprimées
+changed	modifiées
+unchanged	inchangées
+Select a target connection and table	Sélectionnez une connexion et une table cibles
+Select the target table to compare with 	Sélectionnez la table cible à comparer avec 
+Cannot connect: 	Connexion impossible : 

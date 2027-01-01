@@ -355,3 +355,19 @@ Max	Max
 Sum	Summe
 Avg	Mittelwert
 rows	Zeilen
+Compare Table	Tabelle vergleichen
+Compare	Vergleichen
+Compare with…	Vergleichen mit…
+Compare rows and open a diff result	Zeilen vergleichen und Differenzergebnis öffnen
+Source	Quelle
+Key matching	Schlüsselabgleich
+Primary key columns, or all common columns	Primärschlüsselspalten oder alle gemeinsamen Spalten
+Comparing…	Wird verglichen…
+Comparison	Vergleich
+added	hinzugefügt
+removed	entfernt
+changed	geändert
+unchanged	unverändert
+Select a target connection and table	Zielverbindung und -tabelle auswählen
+Select the target table to compare with 	Zieltabelle zum Vergleich auswählen mit 
+Cannot connect: 	Verbindung nicht möglich: 

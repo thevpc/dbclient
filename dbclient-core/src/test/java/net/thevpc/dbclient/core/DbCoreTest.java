@@ -801,4 +801,44 @@ class DbCoreTest {
         assertTrue(xmlText.contains("encoding=\"UTF-16\""));
         assertTrue(xmlText.contains("Élodie"));
     }
+
+    @Test
+    void tableCompareFindsAddedRemovedAndChangedRows() throws Exception {
+        DbClientRegistry registry = new DbClientRegistry();
+        new CoreDbPlugin().init(new DbClientContext(registry, new DbConfig(null)));
+        DbDriverManager dm = new DbDriverManager(registry);
+        DbConnectionInfo info = new DbConnectionInfo("hcmp", "H2 Compare", "h2",
+                "jdbc:h2:mem:dbclient_compare_test;DB_CLOSE_DELAY=-1", "sa", "", true, false, "blue");
+        try (JdbcSession session = JdbcSession.open(info, dm)) {
+            var setup = session.executeScript("""
+                    create table cmp_left(id int primary key, name varchar(30), amount int);
+                    create table cmp_right(id int primary key, name varchar(30), amount int);
+                    insert into cmp_left values (1,'A',10),(2,'B',20),(3,'C',30);
+                    insert into cmp_right values (1,'A',10),(2,'B',25),(4,'D',40);
+                    """, 10, 10);
+            assertTrue(setup.success(), setup::error);
+            TableInfo left = session.tables().stream().filter(t -> t.name().equalsIgnoreCase("CMP_LEFT")).findFirst().orElseThrow();
+            TableInfo right = session.tables().stream().filter(t -> t.name().equalsIgnoreCase("CMP_RIGHT")).findFirst().orElseThrow();
+            var report = net.thevpc.dbclient.core.session.TableCompareService.compareTables(session, left, session, right);
+            assertEquals(1, report.added());
+            assertEquals(1, report.removed());
+            assertEquals(1, report.changed());
+            assertEquals(1, report.unchanged());
+            assertEquals(3, report.totalDifferences());
+            assertEquals(List.of("ID"), report.keyColumns());
+            assertEquals(List.of("ID", "NAME", "AMOUNT"), report.columns());
+            var changed = report.diffs().stream().filter(d -> d.change() == net.thevpc.dbclient.core.session.TableCompareService.Change.CHANGED)
+                    .findFirst().orElseThrow();
+            assertEquals("ID=2", changed.keyText());
+            assertEquals("AMOUNT", changed.fields().get(0).column());
+            assertEquals("20", changed.fields().get(0).left());
+            assertEquals("25", changed.fields().get(0).right());
+            QueryResultSet diff = net.thevpc.dbclient.core.session.TableCompareService.toResultSet(report);
+            assertEquals(5, diff.columnCount());
+            assertEquals(7, diff.rowCount());
+            assertTrue(diff.rows().stream().anyMatch(r -> "REMOVED".equals(r[0]) && "C".equals(r[3])));
+            assertTrue(diff.rows().stream().anyMatch(r -> "ADDED".equals(r[0]) && "D".equals(r[4])));
+            assertTrue(diff.rows().stream().anyMatch(r -> "CHANGED".equals(r[0]) && "25".equals(r[4])));
+        }
+    }
 }

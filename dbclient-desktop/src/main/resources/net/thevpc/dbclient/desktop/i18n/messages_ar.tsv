@@ -355,3 +355,19 @@ Max	الأعلى
 Sum	المجموع
 Avg	المتوسط
 rows	صفوف
+Compare Table	مقارنة الجدول
+Compare	مقارنة
+Compare with…	مقارنة مع…
+Compare rows and open a diff result	مقارنة الصفوف وفتح نتيجة الفروق
+Source	المصدر
+Key matching	مطابقة المفتاح
+Primary key columns, or all common columns	أعمدة المفتاح الأساسي، أو جميع الأعمدة المشتركة
+Comparing…	جارٍ المقارنة…
+Comparison	المقارنة
+added	مضافة
+removed	محذوفة
+changed	متغيرة
+unchanged	غير متغيرة
+Select a target connection and table	اختر الاتصال والجدول الهدفين
+Select the target table to compare with 	اختر الجدول الهدف للمقارنة مع 
+Cannot connect: 	تعذر الاتصال: 

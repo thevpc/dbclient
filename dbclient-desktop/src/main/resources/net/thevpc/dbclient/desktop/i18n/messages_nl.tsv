@@ -355,3 +355,19 @@ Max	Max
 Sum	Som
 Avg	Gemiddelde
 rows	rijen
+Compare Table	Tabel vergelijken
+Compare	Vergelijken
+Compare with…	Vergelijken met…
+Compare rows and open a diff result	Rijen vergelijken en een diffresultaat openen
+Source	Bron
+Key matching	Sleutelmatching
+Primary key columns, or all common columns	Primaire-sleutelkolommen of alle gemeenschappelijke kolommen
+Comparing…	Vergelijken…
+Comparison	Vergelijking
+added	toegevoegd
+removed	verwijderd
+changed	gewijzigd
+unchanged	ongewijzigd
+Select a target connection and table	Selecteer een doelverbinding en -tabel
+Select the target table to compare with 	Selecteer de doeltabel om mee te vergelijken: 
+Cannot connect: 	Kan niet verbinden: 

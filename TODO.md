@@ -87,3 +87,4 @@ Legend: `[ ]` pending, `[~]` partial, `[x]` done.
 - [x] Import preview with column mapping, CSV encoding selection and duplicate mapping validation
 - [x] Result column statistics dialog (counts, nulls, distinct, min/max, sum/avg) with copy
 - [x] Export encoding option (CSV/TSV/JSON/XML/TSON/SQL) with UI selector
+- [x] Table data comparison across tables/connections (added/removed/changed diff result)
