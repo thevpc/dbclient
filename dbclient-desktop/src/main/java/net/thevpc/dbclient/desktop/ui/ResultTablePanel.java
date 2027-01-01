@@ -1,6 +1,9 @@
 package net.thevpc.dbclient.desktop.ui;
 
+import net.thevpc.dbclient.core.session.ForeignKeyInfo;
 import net.thevpc.dbclient.core.session.JdbcSession;
+import net.thevpc.dbclient.core.session.TableInfo;
+import net.thevpc.dbclient.core.sql.SqlVariables;
 import net.thevpc.dbclient.core.session.QueryResultSet;
 import net.thevpc.dbclient.core.session.ResultColumn;
 import net.thevpc.dbclient.desktop.api.DbShell;
@@ -31,6 +34,7 @@ import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.Toolkit;
+import java.awt.Window;
 import java.awt.datatransfer.StringSelection;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -39,6 +43,7 @@ import java.sql.Timestamp;
 import java.time.temporal.TemporalAccessor;
 import java.util.Arrays;
 import java.util.Base64;
+import java.util.List;
 
 /** Modern, sortable and filterable grid for one {@link QueryResultSet}. */
 public final class ResultTablePanel extends JPanel {
@@ -51,6 +56,9 @@ public final class ResultTablePanel extends JPanel {
     private final JTextField filterField = new JTextField(18);
     private final JLabel infoLabel = DbUi.mutedLabel("");
     private final Runnable loadMore;
+    private String presetMode;
+    private ResultFilter.Spec advancedFilter = new ResultFilter.Spec(true, List.of());
+    private List<TableInfo> sessionTables;
 
     public ResultTablePanel(DbShell shell, JdbcSession session, QueryResultSet result) {
         this(shell, session, result, null);
@@ -75,6 +83,12 @@ public final class ResultTablePanel extends JPanel {
         left.setOpaque(false);
         DbUi.styleField(filterField, "Filter rows…");
         filterField.setPreferredSize(new Dimension(210, 28));
+        filterField.addActionListener(e -> {
+            String q = filterField.getText().trim();
+            if (!q.isEmpty()) {
+                shell.config().addRecentFilter(q);
+            }
+        });
         filterField.getDocument().addDocumentListener(new DocumentListener() {
             @Override
             public void insertUpdate(DocumentEvent e) {
@@ -93,6 +107,13 @@ public final class ResultTablePanel extends JPanel {
         });
         left.add(new JLabel(DbIcons.of(DbIcons.Kind.SEARCH, 14, DbTheme.textMuted())));
         left.add(filterField);
+        JButton historyBtn = DbUi.smallIconButton(DbIcons.Kind.HISTORY, "Recent filters", () -> {});
+        historyBtn.addActionListener(e -> showFilterHistory(historyBtn));
+        JButton presetBtn = DbUi.smallIconButton(DbIcons.Kind.FILTER, "Quick filter presets", () -> showFilterPresets());
+        JButton builderBtn = DbUi.smallIconButton(DbIcons.Kind.EDIT, "Advanced filter builder", this::openFilterBuilder);
+        left.add(historyBtn);
+        left.add(presetBtn);
+        left.add(builderBtn);
         left.add(infoLabel);
         toolbar.add(left, BorderLayout.WEST);
 
@@ -101,7 +122,11 @@ public final class ResultTablePanel extends JPanel {
         if (result.truncated() && loadMore != null) {
             right.add(DbUi.smallButton("Load more", DbIcons.Kind.PLUS, "Fetch more rows", loadMore));
         }
+        right.add(DbUi.smallButton("Group", DbIcons.Kind.ROWS, "Group / pivot result in memory", this::openPivotDialog));
         right.add(DbUi.smallButton("Copy", DbIcons.Kind.COPY, "Copy selected rows (or all rows)", this::copySelection));
+        if (session != null && result.columns().stream().anyMatch(c -> c.tableName() != null && !c.tableName().isBlank())) {
+            right.add(DbUi.smallButton("Edit Grid", DbIcons.Kind.EDIT, "Batch edit rows in a spreadsheet-like dialog", this::openBatchEdit));
+        }
         right.add(DbUi.smallButton("Export", DbIcons.Kind.EXPORT, "Export selected rows (or all rows)", this::exportSelected));
         toolbar.add(right, BorderLayout.EAST);
         add(toolbar, BorderLayout.NORTH);
@@ -173,11 +198,11 @@ public final class ResultTablePanel extends JPanel {
 
     private void applyFilter() {
         String q = filterField.getText().trim();
-        if (q.isEmpty()) {
-            sorter.setRowFilter(null);
-        } else {
+        List<RowFilter<ResultTableModel, Integer>> filters = new java.util.ArrayList<>();
+        if (!q.isEmpty()) {
+            presetMode = null;
             String lower = q.toLowerCase(java.util.Locale.ROOT);
-            sorter.setRowFilter(new RowFilter<>() {
+            filters.add(new RowFilter<>() {
                 @Override
                 public boolean include(Entry<? extends ResultTableModel, ? extends Integer> entry) {
                     int row = entry.getIdentifier();
@@ -190,8 +215,177 @@ public final class ResultTablePanel extends JPanel {
                     return false;
                 }
             });
+        } else if (presetMode != null) {
+            filters.add(presetRowFilter(presetMode));
         }
+        if (advancedFilter != null && !advancedFilter.isEmpty()) {
+            filters.add(new RowFilter<>() {
+                @Override
+                public boolean include(Entry<? extends ResultTableModel, ? extends Integer> entry) {
+                    return ResultFilter.include(advancedFilter, entry.getIdentifier(),
+                            (r, c) -> model.getValueAt(r, c), model.getColumnCount());
+                }
+            });
+        }
+        RowFilter<ResultTableModel, Integer> combined = null;
+        if (filters.size() == 1) {
+            combined = filters.get(0);
+        } else if (filters.size() > 1) {
+            combined = RowFilter.andFilter(filters);
+        }
+        sorter.setRowFilter(combined);
         updateInfo();
+    }
+
+    private RowFilter<ResultTableModel, Integer> presetRowFilter(String mode) {
+        return new RowFilter<>() {
+            @Override
+            public boolean include(Entry<? extends ResultTableModel, ? extends Integer> entry) {
+                int row = entry.getIdentifier();
+                for (int c = 0; c < model.getColumnCount(); c++) {
+                    Object v = model.getValueAt(row, c);
+                    boolean matches = switch (mode) {
+                        case "has-null" -> v == null;
+                        case "has-empty" -> v != null && valueText(v).isEmpty();
+                        case "no-null" -> v != null;
+                        default -> true;
+                    };
+                    if (mode.equals("no-null") && v == null) {
+                        return false;
+                    }
+                    if (!mode.equals("no-null") && matches) {
+                        return true;
+                    }
+                }
+                return mode.equals("no-null");
+            }
+        };
+    }
+
+    private void applyPresetFilter(String mode) {
+        sorter.setRowFilter(presetRowFilter(mode));
+    }
+
+    private void openFilterBuilder() {
+        Window owner = javax.swing.SwingUtilities.getWindowAncestor(this);
+        FilterBuilderDialog dialog = new FilterBuilderDialog(owner, result.columns(), advancedFilter);
+        ResultFilter.Spec spec = dialog.open();
+        if (spec == null) {
+            return;
+        }
+        advancedFilter = spec;
+        applyFilter();
+        String desc = ResultFilter.describe(spec);
+        shell.status(desc.isEmpty() ? "Cleared advanced filter" : "Filter: " + desc);
+    }
+
+    private void openPivotDialog() {
+        Window owner = javax.swing.SwingUtilities.getWindowAncestor(this);
+        new PivotDialog(owner, shell, session, result).setVisible(true);
+    }
+
+    private void setPreset(String mode, String label) {
+        presetMode = mode;
+        filterField.setText("");
+        applyPresetFilter(mode);
+        updateInfo();
+        shell.status(label);
+    }
+
+    private void showFilterHistory(java.awt.Component anchor) {
+        JPopupMenu menu = new JPopupMenu();
+        List<String> recent = shell.config().recentFilters();
+        if (recent.isEmpty()) {
+            JMenuItem none = new JMenuItem(DbI18n.tr("No recent filters"));
+            none.setEnabled(false);
+            menu.add(none);
+        } else {
+            for (String f : recent) {
+                JMenuItem item = new JMenuItem(f);
+                item.addActionListener(e -> {
+                    presetMode = null;
+                    filterField.setText(f);
+                });
+                menu.add(item);
+            }
+            menu.addSeparator();
+            JMenuItem clear = new JMenuItem(DbI18n.tr("Clear Recent Filters"));
+            clear.addActionListener(e -> shell.config().clearRecentFilters());
+            menu.add(clear);
+        }
+        menu.show(anchor, 0, anchor.getHeight());
+    }
+
+    private void showFilterPresets() {
+        JPopupMenu menu = new JPopupMenu();
+        JMenuItem hasNull = new JMenuItem(DbI18n.tr("Rows containing NULL"));
+        hasNull.addActionListener(e -> setPreset("has-null", "Filtering rows containing NULL"));
+        JMenuItem hasEmpty = new JMenuItem(DbI18n.tr("Rows containing empty text"));
+        hasEmpty.addActionListener(e -> setPreset("has-empty", "Filtering rows containing empty values"));
+        JMenuItem noNull = new JMenuItem(DbI18n.tr("Rows with no NULL values"));
+        noNull.addActionListener(e -> setPreset("no-null", "Filtering rows without NULL values"));
+        JMenuItem clear = new JMenuItem(DbI18n.tr("Clear preset filter"));
+        clear.addActionListener(e -> {
+            presetMode = null;
+            filterField.setText("");
+            sorter.setRowFilter(null);
+            updateInfo();
+        });
+        menu.add(hasNull);
+        menu.add(hasEmpty);
+        menu.add(noNull);
+        menu.addSeparator();
+        menu.add(clear);
+        menu.show(this, 120, 32);
+    }
+
+    private record FkJump(String tableName, String sql) {
+    }
+
+    private FkJump foreignKeyJump(int viewRow, int viewCol) {
+        if (session == null) {
+            return null;
+        }
+        int modelCol = table.convertColumnIndexToModel(viewCol);
+        int modelRow = table.convertRowIndexToModel(viewRow);
+        ResultColumn rc = result.columns().get(modelCol);
+        if (rc.tableName() == null || rc.tableName().isBlank()) {
+            return null;
+        }
+        if (sessionTables == null) {
+            try {
+                sessionTables = session.tables();
+            } catch (RuntimeException ex) {
+                sessionTables = List.of();
+            }
+        }
+        TableInfo sourceTable = sessionTables.stream()
+                .filter(t -> t.name().equalsIgnoreCase(rc.tableName()))
+                .findFirst().orElse(null);
+        if (sourceTable == null) {
+            return null;
+        }
+        for (ForeignKeyInfo fk : session.foreignKeys(sourceTable)) {
+            int idx = -1;
+            for (int i = 0; i < fk.columns().size(); i++) {
+                if (fk.columns().get(i).equalsIgnoreCase(rc.name())) {
+                    idx = i;
+                    break;
+                }
+            }
+            if (idx < 0 || idx >= fk.refColumns().size()) {
+                continue;
+            }
+            String refCol = fk.refColumns().get(idx);
+            Object value = result.value(modelRow, modelCol);
+            String qualifiedRef = (fk.refSchema() == null || fk.refSchema().isBlank() ? ""
+                    : session.quoteIdentifier(fk.refSchema()) + ".") + session.quoteIdentifier(fk.refTable());
+            String cond = value == null
+                    ? session.quoteIdentifier(refCol) + " IS NULL"
+                    : session.quoteIdentifier(refCol) + " = " + SqlVariables.literal(String.valueOf(value));
+            return new FkJump(fk.refTable(), "SELECT * FROM " + qualifiedRef + " WHERE " + cond + ";");
+        }
+        return null;
     }
 
     private void updateInfo() {
@@ -215,17 +409,17 @@ public final class ResultTablePanel extends JPanel {
             table.setRowSelectionInterval(row, row);
         }
         JPopupMenu menu = new JPopupMenu();
-        JMenuItem copy = new JMenuItem("Copy");
+        JMenuItem copy = new JMenuItem(DbI18n.tr("Copy"));
         copy.addActionListener(ev -> copySelection());
-        JMenuItem copyCell = new JMenuItem("Copy cell");
+        JMenuItem copyCell = new JMenuItem(DbI18n.tr("Copy cell"));
         copyCell.addActionListener(ev -> copyCell());
-        JMenuItem copyHeaders = new JMenuItem("Copy with headers");
+        JMenuItem copyHeaders = new JMenuItem(DbI18n.tr("Copy with headers"));
         copyHeaders.addActionListener(ev -> copyWithHeaders());
-        JMenuItem export = new JMenuItem("Export selected rows…");
+        JMenuItem export = new JMenuItem(DbI18n.tr("Export selected rows…"));
         export.addActionListener(ev -> exportSelected());
-        JMenuItem exportAll = new JMenuItem("Export all rows…");
+        JMenuItem exportAll = new JMenuItem(DbI18n.tr("Export all rows…"));
         exportAll.addActionListener(ev -> shell.exportResult(result));
-        JMenuItem details = new JMenuItem("View cell…");
+        JMenuItem details = new JMenuItem(DbI18n.tr("View cell…"));
         details.addActionListener(ev -> {
             int r = table.getSelectedRow();
             int c = table.getSelectedColumn();
@@ -233,7 +427,7 @@ public final class ResultTablePanel extends JPanel {
                 showCell(r, c);
             }
         });
-        JMenuItem editRow = new JMenuItem("Edit row…");
+        JMenuItem editRow = new JMenuItem(DbI18n.tr("Edit row…"));
         editRow.addActionListener(ev -> editSelectedRow());
         menu.add(copyCell);
         menu.add(copy);
@@ -265,13 +459,25 @@ public final class ResultTablePanel extends JPanel {
         }
     }
 
+    private void openBatchEdit() {
+        if (session == null) {
+            shell.showInfo(DbI18n.tr("Batch edit"), DbI18n.tr("No live session is attached to this result."));
+            return;
+        }
+        try {
+            new BatchEditDialog(javax.swing.SwingUtilities.getWindowAncestor(this), shell, session, result).setVisible(true);
+        } catch (RuntimeException ex) {
+            shell.showInfo(DbI18n.tr("Batch edit"), ex.getMessage());
+        }
+    }
+
     private void editSelectedRow() {
         int viewRow = table.getSelectedRow();
         if (viewRow < 0) {
             return;
         }
         if (session == null) {
-            shell.showInfo("Edit row", "No live session is attached to this result.");
+            shell.showInfo(DbI18n.tr("Edit row"), DbI18n.tr("No live session is attached to this result."));
             return;
         }
         int modelRow = table.convertRowIndexToModel(viewRow);
@@ -279,7 +485,7 @@ public final class ResultTablePanel extends JPanel {
             new RowEditorDialog(javax.swing.SwingUtilities.getWindowAncestor(this),
                     shell, session, result, modelRow).setVisible(true);
         } catch (RuntimeException ex) {
-            shell.showInfo("Edit row", ex.getMessage());
+            shell.showInfo(DbI18n.tr("Edit row"), ex.getMessage());
         }
     }
 
@@ -353,34 +559,7 @@ public final class ResultTablePanel extends JPanel {
     private void showCell(int viewRow, int viewCol) {
         Object value = table.getValueAt(viewRow, viewCol);
         String column = table.getColumnName(viewCol);
-        String text = displayValue(value);
-        JTextArea area = new JTextArea(text);
-        area.setEditable(false);
-        area.setLineWrap(true);
-        area.setWrapStyleWord(true);
-        DbUi.styleArea(area, true);
-        JScrollPane scroll = new JScrollPane(area);
-        scroll.setPreferredSize(new Dimension(720, 380));
-        JButton copy = DbUi.button("Copy", DbIcons.Kind.COPY, null, () -> copyText(text));
-        JButton close = DbUi.button("Close", null, null, () -> {
-            java.awt.Window w = javax.swing.SwingUtilities.getWindowAncestor(area);
-            if (w instanceof javax.swing.JDialog d) {
-                d.dispose();
-            }
-        });
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-        buttons.add(copy);
-        buttons.add(close);
-        JPanel panel = new JPanel(new BorderLayout(0, 8));
-        panel.setBorder(new EmptyBorder(12, 12, 12, 12));
-        panel.add(scroll, BorderLayout.CENTER);
-        panel.add(buttons, BorderLayout.SOUTH);
-        javax.swing.JDialog dialog = new javax.swing.JDialog(
-                javax.swing.SwingUtilities.getWindowAncestor(this), column, java.awt.Dialog.ModalityType.MODELESS);
-        dialog.setContentPane(panel);
-        dialog.pack();
-        dialog.setLocationRelativeTo(this);
-        dialog.setVisible(true);
+        new ValueViewerDialog(javax.swing.SwingUtilities.getWindowAncestor(this), column, value).setVisible(true);
     }
 
     public static String valueText(Object v) {

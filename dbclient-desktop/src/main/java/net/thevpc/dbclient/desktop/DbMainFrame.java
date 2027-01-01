@@ -7,6 +7,7 @@ import net.thevpc.dbclient.core.DbPaths;
 import net.thevpc.dbclient.core.config.DbConfig;
 import net.thevpc.dbclient.core.model.DbConnectionInfo;
 import net.thevpc.dbclient.core.model.DbQueryHistoryEntry;
+import net.thevpc.dbclient.core.plugin.DbClientRegistry;
 import net.thevpc.dbclient.core.session.JdbcSession;
 import net.thevpc.dbclient.core.session.QueryResultSet;
 import net.thevpc.dbclient.core.session.TableInfo;
@@ -16,16 +17,23 @@ import net.thevpc.dbclient.desktop.api.DbActionContext;
 import net.thevpc.dbclient.desktop.api.DbShell;
 import net.thevpc.dbclient.desktop.api.DbWorkspaceAction;
 import net.thevpc.dbclient.desktop.ui.ConnectionDialog;
+import net.thevpc.dbclient.desktop.ui.CreateTableDialog;
 import net.thevpc.dbclient.desktop.ui.ConnectionSidebar;
 import net.thevpc.dbclient.desktop.ui.DbFonts;
+import net.thevpc.dbclient.desktop.ui.DbI18n;
 import net.thevpc.dbclient.desktop.ui.DbIcons;
 import net.thevpc.dbclient.desktop.ui.DbTheme;
 import net.thevpc.dbclient.desktop.ui.DbUi;
+import net.thevpc.dbclient.desktop.ui.DriverManagerDialog;
+import net.thevpc.dbclient.desktop.ui.DumpRestoreDialog;
+import net.thevpc.dbclient.desktop.ui.ExportOptionsDialog;
 import net.thevpc.dbclient.desktop.ui.DataSearchDialog;
 import net.thevpc.dbclient.desktop.ui.HistoryDialog;
 import net.thevpc.dbclient.desktop.ui.ImportDataDialog;
 import net.thevpc.dbclient.desktop.ui.PluginsDialog;
 import net.thevpc.dbclient.desktop.ui.ServerManagerDialog;
+import net.thevpc.dbclient.desktop.ui.ScheduledTasksDialog;
+import net.thevpc.dbclient.desktop.ui.SqlBookmarksDialog;
 import net.thevpc.dbclient.desktop.ui.SettingsDialog;
 import net.thevpc.dbclient.desktop.ui.SqlEditorPanel;
 import net.thevpc.dbclient.desktop.ui.WelcomePanel;
@@ -78,10 +86,13 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /** Main dbclient window: connection sidebar, SQL editor tabs, menus and status bar. */
 public final class DbMainFrame extends JFrame implements DbShell {
     private static final DateTimeFormatter FILE_TS = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
+    private static final Set<DbMainFrame> OPEN_WINDOWS = ConcurrentHashMap.newKeySet();
 
     private final DbClientKernel kernel;
     private final DbConfig config;
@@ -90,9 +101,10 @@ public final class DbMainFrame extends JFrame implements DbShell {
     private final JTabbedPane tabs = new JTabbedPane();
     private final WelcomePanel welcome;
     private final JSplitPane split;
-    private final JLabel statusLabel = new JLabel("Ready");
+    private final JLabel statusLabel = new JLabel(DbI18n.tr("Ready"));
     private final JLabel statusRight = new JLabel();
     private final Map<SqlEditorPanel, TabHeader> headers = new HashMap<>();
+    private final Runnable themeListener = this::onThemeChanged;
     private final List<JRadioButtonMenuItem> themeItems = new ArrayList<>();
     private JCheckBoxMenuItem sidebarItem;
     private JButton themeButton;
@@ -100,6 +112,10 @@ public final class DbMainFrame extends JFrame implements DbShell {
     private String activeConnectionId;
 
     public DbMainFrame(DbClientKernel kernel, DbStartupOptions opts) {
+        this(kernel, opts, true);
+    }
+
+    public DbMainFrame(DbClientKernel kernel, DbStartupOptions opts, boolean restoreSavedTabs) {
         super(DbClientInfo.TITLE);
         this.kernel = kernel;
         this.config = kernel.config();
@@ -129,7 +145,7 @@ public final class DbMainFrame extends JFrame implements DbShell {
         tabs.putClientProperty(FlatClientProperties.TABBED_PANE_TAB_HEIGHT, 34);
         tabs.putClientProperty(FlatClientProperties.TABBED_PANE_SHOW_TAB_SEPARATORS, true);
         tabs.addTab("Welcome", DbIcons.of(DbIcons.Kind.HOME, 14), welcome);
-        tabs.setTabComponentAt(0, new TabHeader("Welcome", DbIcons.Kind.HOME, null));
+        tabs.setTabComponentAt(0, new TabHeader("Welcome", DbIcons.Kind.HOME, (Runnable) null));
         tabs.setToolTipTextAt(0, "Start page, recent connections and query history");
 
         this.split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, sidebar, tabs);
@@ -160,6 +176,7 @@ public final class DbMainFrame extends JFrame implements DbShell {
             }
         });
 
+        DbI18n.applyOrientation(getRootPane());
         restoreWindowState(config.windowState());
         addWindowListener(new WindowAdapter() {
             @Override
@@ -167,9 +184,44 @@ public final class DbMainFrame extends JFrame implements DbShell {
                 closeApplication();
             }
         });
-        DbTheme.addChangeListener(this::onThemeChanged);
+        DbTheme.addChangeListener(themeListener);
         updateStatusRight();
         applyStartupOptions(opts);
+        boolean hasStartupFile = opts != null
+                && ((opts.file != null && !opts.file.isBlank()) || (opts.positional != null && !opts.positional.isBlank()));
+        if (restoreSavedTabs && config.restoreTabs() && !hasStartupFile) {
+            SwingUtilities.invokeLater(this::restoreOpenTabs);
+        }
+        if (restoreSavedTabs && config.restoreConnections()) {
+            SwingUtilities.invokeLater(this::restoreOpenConnections);
+        }
+        OPEN_WINDOWS.add(this);
+    }
+
+    private void openNewWindow() {
+        DbMainFrame frame = new DbMainFrame(kernel, new DbStartupOptions(), false);
+        frame.setVisible(true);
+    }
+
+    private void restoreOpenConnections() {
+        for (String id : config.openConnectionIds()) {
+            if (config.connection(id) != null && !sessions.isOpen(id)) {
+                connectAsync(id);
+            }
+        }
+    }
+
+    private void restoreOpenTabs() {
+        List<DbConfig.OpenTab> saved = config.loadOpenTabs();
+        for (DbConfig.OpenTab tab : saved) {
+            Path path = tab.filePath() == null || tab.filePath().isBlank() ? null : Path.of(tab.filePath());
+            DbConnectionInfo connection = tab.connectionId() == null || tab.connectionId().isBlank()
+                    ? null : config.connection(tab.connectionId());
+            addEditor(tab.title(), tab.sql(), path, connection);
+        }
+        if (!saved.isEmpty()) {
+            status("Restored " + saved.size() + " tab(s)");
+        }
     }
 
     public DbClientKernel kernel() {
@@ -183,6 +235,11 @@ public final class DbMainFrame extends JFrame implements DbShell {
     @Override
     public DbConfig config() {
         return config;
+    }
+
+    @Override
+    public DbClientRegistry registry() {
+        return kernel.registry();
     }
 
     @Override
@@ -242,7 +299,7 @@ public final class DbMainFrame extends JFrame implements DbShell {
         JMenuBar bar = new JMenuBar();
         bar.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, DbTheme.border()));
 
-        JMenu file = new JMenu("File");
+        JMenu file = new JMenu(DbI18n.tr("File"));
         file.setMnemonic('F');
         addItem(file, "New Connection…", DbIcons.Kind.PLUS, KeyStroke.getKeyStroke(KeyEvent.VK_N, menuMask()), () -> openConnectionDialog(null));
         addItem(file, "New SQL Editor", DbIcons.Kind.QUERY, KeyStroke.getKeyStroke(KeyEvent.VK_T, menuMask()), () -> openSqlEditor(null, "", (DbConnectionInfo) null));
@@ -255,7 +312,7 @@ public final class DbMainFrame extends JFrame implements DbShell {
                 recentMenu.removeAll();
                 List<String> recent = config.recentFiles();
                 if (recent.isEmpty()) {
-                    JMenuItem empty = new JMenuItem("No recent files");
+                    JMenuItem empty = new JMenuItem(DbI18n.tr("No recent files"));
                     empty.setEnabled(false);
                     recentMenu.add(empty);
                     return;
@@ -274,7 +331,7 @@ public final class DbMainFrame extends JFrame implements DbShell {
                     recentMenu.add(item);
                 }
                 recentMenu.addSeparator();
-                JMenuItem clear = new JMenuItem("Clear Recent Files");
+                JMenuItem clear = new JMenuItem(DbI18n.tr("Clear Recent Files"));
                 clear.addActionListener(ev -> config.clearRecentFiles());
                 recentMenu.add(clear);
             }
@@ -294,10 +351,11 @@ public final class DbMainFrame extends JFrame implements DbShell {
         file.addSeparator();
         addItem(file, "Export Result…", DbIcons.Kind.EXPORT, null, this::exportActiveResult);
         file.addSeparator();
+        addItem(file, "New Window", DbIcons.Kind.WINDOW, KeyStroke.getKeyStroke(KeyEvent.VK_N, menuMask() | InputEvent.SHIFT_DOWN_MASK), this::openNewWindow);
         addItem(file, "Exit", DbIcons.Kind.CLOSE, KeyStroke.getKeyStroke(KeyEvent.VK_Q, menuMask()), this::closeApplication);
         bar.add(file);
 
-        JMenu edit = new JMenu("Edit");
+        JMenu edit = new JMenu(DbI18n.tr("Edit"));
         edit.setMnemonic('E');
         addItem(edit, "Undo", null, KeyStroke.getKeyStroke(KeyEvent.VK_Z, menuMask()), () -> withEditor(SqlEditorPanel::undo));
         addItem(edit, "Redo", null, KeyStroke.getKeyStroke(KeyEvent.VK_Y, menuMask()), () -> withEditor(SqlEditorPanel::redo));
@@ -313,9 +371,16 @@ public final class DbMainFrame extends JFrame implements DbShell {
         addItem(edit, "Find Previous", null, KeyStroke.getKeyStroke(KeyEvent.VK_F3, InputEvent.SHIFT_DOWN_MASK), () -> withEditor(SqlEditorPanel::findPrevious));
         edit.addSeparator();
         addItem(edit, "Format SQL", DbIcons.Kind.FORMAT, KeyStroke.getKeyStroke(KeyEvent.VK_F, menuMask() | InputEvent.SHIFT_DOWN_MASK), () -> withEditor(SqlEditorPanel::formatSql));
+        edit.addSeparator();
+        addItem(edit, "Toggle Comment", DbIcons.Kind.CODE, KeyStroke.getKeyStroke(KeyEvent.VK_SLASH, menuMask()), () -> withEditor(SqlEditorPanel::toggleComment));
+        addItem(edit, "Duplicate Line / Selection", DbIcons.Kind.COPY, KeyStroke.getKeyStroke(KeyEvent.VK_D, menuMask()), () -> withEditor(SqlEditorPanel::duplicateLineOrSelection));
+        addItem(edit, "Delete Line", DbIcons.Kind.DELETE, KeyStroke.getKeyStroke(KeyEvent.VK_DELETE, InputEvent.SHIFT_DOWN_MASK), () -> withEditor(SqlEditorPanel::deleteLine));
+        addItem(edit, "Select Line", null, KeyStroke.getKeyStroke(KeyEvent.VK_L, menuMask()), () -> withEditor(SqlEditorPanel::selectLine));
+        addItem(edit, "Select Statement", null, KeyStroke.getKeyStroke(KeyEvent.VK_SPACE, menuMask() | InputEvent.SHIFT_DOWN_MASK), () -> withEditor(SqlEditorPanel::selectStatement));
+        addItem(edit, "Add Selection to SQL Bookmarks…", DbIcons.Kind.HISTORY, null, () -> withEditor(SqlEditorPanel::addSelectionBookmark));
         bar.add(edit);
 
-        JMenu session = new JMenu("Session");
+        JMenu session = new JMenu(DbI18n.tr("Session"));
         session.setMnemonic('S');
         addItem(session, "Connect", DbIcons.Kind.CONNECTION, null, () -> {
             DbConnectionInfo c = selectedOrActiveConnection();
@@ -358,7 +423,7 @@ public final class DbMainFrame extends JFrame implements DbShell {
         });
         bar.add(session);
 
-        JMenu query = new JMenu("Query");
+        JMenu query = new JMenu(DbI18n.tr("Query"));
         query.setMnemonic('Q');
         addItem(query, "Run", DbIcons.Kind.PLAY, KeyStroke.getKeyStroke(KeyEvent.VK_F5, 0), () -> withEditor(SqlEditorPanel::run));
         addItem(query, "Run Selection", DbIcons.Kind.QUERY, KeyStroke.getKeyStroke(KeyEvent.VK_F5, InputEvent.SHIFT_DOWN_MASK), () -> withEditor(SqlEditorPanel::runSelection));
@@ -366,25 +431,49 @@ public final class DbMainFrame extends JFrame implements DbShell {
         addItem(query, "Explain Plan", DbIcons.Kind.INFO, KeyStroke.getKeyStroke(KeyEvent.VK_E, menuMask()), () -> withEditor(SqlEditorPanel::explain));
         query.addSeparator();
         addItem(query, "Format SQL", DbIcons.Kind.FORMAT, KeyStroke.getKeyStroke(KeyEvent.VK_F, menuMask() | InputEvent.SHIFT_DOWN_MASK), () -> withEditor(SqlEditorPanel::formatSql));
+        addItem(query, "Lint SQL", DbIcons.Kind.CHECK, null, () -> withEditor(SqlEditorPanel::lintSql));
+        addItem(query, "Preview Parameters…", DbIcons.Kind.SEARCH, null, () -> withEditor(SqlEditorPanel::previewParameters));
         addItem(query, "Commit", DbIcons.Kind.COMMIT, null, () -> withEditor(SqlEditorPanel::commit));
         addItem(query, "Rollback", DbIcons.Kind.ROLLBACK, null, () -> withEditor(SqlEditorPanel::rollback));
         bar.add(query);
 
-        JMenu view = new JMenu("View");
+        JMenu view = new JMenu(DbI18n.tr("View"));
         view.setMnemonic('V');
         ButtonGroup themeGroup = new ButtonGroup();
-        for (String t : new String[]{"system", "light", "dark"}) {
-            JRadioButtonMenuItem item = new JRadioButtonMenuItem(switch (t) {
+        for (String t : new String[]{"system", "light", "dark", "contrast"}) {
+            JRadioButtonMenuItem item = new JRadioButtonMenuItem(DbI18n.tr(switch (t) {
                 case "dark" -> "Dark theme";
                 case "light" -> "Light theme";
+                case "contrast" -> "High contrast theme";
                 default -> "Follow system theme";
-            });
+            }));
             item.setIcon(DbIcons.of(t.equals("dark") ? DbIcons.Kind.MOON : t.equals("light") ? DbIcons.Kind.SUN : DbIcons.Kind.THEME, 14));
             item.addActionListener(e -> applyThemePreference(t));
             themeGroup.add(item);
             themeItems.add(item);
             view.add(item);
         }
+        JMenu layoutMenu = new JMenu(DbI18n.tr("Result Layout"));
+        layoutMenu.setIcon(DbIcons.of(DbIcons.Kind.ROWS, 14));
+        ButtonGroup layoutGroup = new ButtonGroup();
+        for (String l : new String[]{"bottom", "right", "tabs"}) {
+            JRadioButtonMenuItem item = new JRadioButtonMenuItem(DbI18n.tr(switch (l) {
+                case "right" -> "Right of editor";
+                case "tabs" -> "Tabbed with editor";
+                default -> "Below editor";
+            }));
+            item.setSelected(config.resultLayout().equals(l));
+            item.addActionListener(e -> {
+                config.resultLayout(l);
+                for (SqlEditorPanel p : headers.keySet()) {
+                    p.applyResultLayout();
+                }
+                status("Result layout: " + l);
+            });
+            layoutGroup.add(item);
+            layoutMenu.add(item);
+        }
+        view.add(layoutMenu);
         view.addSeparator();
         sidebarItem = new JCheckBoxMenuItem("Show Sidebar");
         sidebarItem.setSelected(config.sidebarVisible());
@@ -402,10 +491,15 @@ public final class DbMainFrame extends JFrame implements DbShell {
         });
         bar.add(view);
 
-        JMenu tools = new JMenu("Tools");
+        JMenu tools = new JMenu(DbI18n.tr("Tools"));
         tools.setMnemonic('T');
+        addItem(tools, "New Table…", DbIcons.Kind.TABLE, null, this::showCreateTable);
+        addItem(tools, "SQL Bookmarks…", DbIcons.Kind.HISTORY, null, () -> new SqlBookmarksDialog(this, config).setVisible(true));
+        addItem(tools, "Scheduled Tasks…", DbIcons.Kind.PLAY, null, () -> new ScheduledTasksDialog(this, kernel).setVisible(true));
         addItem(tools, "Search Data…", DbIcons.Kind.SEARCH, KeyStroke.getKeyStroke(KeyEvent.VK_F, menuMask() | InputEvent.ALT_DOWN_MASK), this::showDataSearch);
         addItem(tools, "Import Data…", DbIcons.Kind.EXPORT, null, this::showImportData);
+        addItem(tools, "Dump / Restore…", DbIcons.Kind.EXPORT, null, this::showDumpRestore);
+        addItem(tools, "Driver Manager…", DbIcons.Kind.DATABASE, null, () -> new DriverManagerDialog(this, kernel).setVisible(true));
         addItem(tools, "Server Manager…", DbIcons.Kind.CONNECTION, null, () -> new ServerManagerDialog(this).setVisible(true));
         tools.addSeparator();
         addItem(tools, "Plugins…", DbIcons.Kind.PLUG, null, () -> new PluginsDialog(this, kernel, this::onPluginsReloaded).setVisible(true));
@@ -414,7 +508,7 @@ public final class DbMainFrame extends JFrame implements DbShell {
         if (!pluginActions.isEmpty()) {
             tools.addSeparator();
             for (DbWorkspaceAction action : pluginActions) {
-                JMenuItem item = new JMenuItem(action.label());
+                JMenuItem item = new JMenuItem(DbI18n.tr(action.label()));
                 item.setIcon(DbIcons.byKey(action.iconKey(), 14));
                 if (!action.description().isBlank()) {
                     item.setToolTipText(action.description());
@@ -444,7 +538,7 @@ public final class DbMainFrame extends JFrame implements DbShell {
         });
         bar.add(tools);
 
-        JMenu help = new JMenu("Help");
+        JMenu help = new JMenu(DbI18n.tr("Help"));
         help.setMnemonic('H');
         addItem(help, "Keyboard Shortcuts", DbIcons.Kind.INFO, null, this::showShortcuts);
         addItem(help, "About dbclient", DbIcons.Kind.INFO, null, this::showAbout);
@@ -457,7 +551,7 @@ public final class DbMainFrame extends JFrame implements DbShell {
     }
 
     private static void addItem(JMenu menu, String text, DbIcons.Kind icon, KeyStroke accel, Runnable action) {
-        JMenuItem item = new JMenuItem(text);
+        JMenuItem item = new JMenuItem(DbI18n.tr(text));
         if (icon != null) {
             item.setIcon(DbIcons.of(icon, 14));
         }
@@ -556,6 +650,11 @@ public final class DbMainFrame extends JFrame implements DbShell {
     @Override
     public void showInfo(String title, String message) {
         DbUi.showInfo(this, title, message);
+    }
+
+    @Override
+    public boolean confirm(String title, String message) {
+        return DbUi.confirm(this, title, message);
     }
 
     @Override
@@ -671,6 +770,7 @@ public final class DbMainFrame extends JFrame implements DbShell {
             return;
         }
         config.saveConnection(result.info());
+        config.setConnectionGroup(result.info().id(), dialog.group());
         if (wasOpen) {
             sessions.close(existing.id());
         }
@@ -690,7 +790,7 @@ public final class DbMainFrame extends JFrame implements DbShell {
         }
         if (sessions.isOpen(connectionId)) {
             refreshConnections();
-            status("Connected to " + info.name());
+            status("Connected to " + info.name() + " (" + info.routeLabel() + ")");
             return;
         }
         status("Connecting to " + info.name() + "…");
@@ -707,7 +807,7 @@ public final class DbMainFrame extends JFrame implements DbShell {
                     config.lastConnectionId(info.id());
                     activeConnectionId = info.id();
                     refreshConnections();
-                    status("Connected to " + info.name());
+                    status("Connected to " + info.name() + " (" + info.routeLabel() + ")");
                 } catch (Exception e) {
                     Throwable cause = e.getCause() == null ? e : e.getCause();
                     status("Connection failed: " + info.name());
@@ -763,6 +863,35 @@ public final class DbMainFrame extends JFrame implements DbShell {
     }
 
     @Override
+    public void openResult(String title, JdbcSession session, QueryResultSet result) {
+        if (result == null) {
+            return;
+        }
+        if (!SwingUtilities.isEventDispatchThread()) {
+            SwingUtilities.invokeLater(() -> openResult(title, session, result));
+            return;
+        }
+        String display = title == null || title.isBlank() ? "Result" : title;
+        JPanel wrapper = new JPanel(new BorderLayout());
+        wrapper.setBackground(DbTheme.canvas());
+        net.thevpc.dbclient.desktop.ui.ResultTablePanel grid =
+                new net.thevpc.dbclient.desktop.ui.ResultTablePanel(this, session, result);
+        wrapper.add(grid, BorderLayout.CENTER);
+        Runnable close = () -> {
+            int idx = tabs.indexOfComponent(wrapper);
+            if (idx >= 0) {
+                tabs.removeTabAt(idx);
+            }
+        };
+        TabHeader header = new TabHeader(display, DbIcons.Kind.TABLE, close);
+        int idx = tabs.getTabCount();
+        tabs.addTab(display, DbIcons.of(DbIcons.Kind.TABLE, 14), wrapper);
+        tabs.setTabComponentAt(idx, header);
+        tabs.setToolTipTextAt(idx, display);
+        tabs.setSelectedComponent(wrapper);
+    }
+
+    @Override
     public JdbcSession ensureConnected(String connectionId) {
         DbConnectionInfo info = config.connection(connectionId);
         if (info == null) {
@@ -787,13 +916,13 @@ public final class DbMainFrame extends JFrame implements DbShell {
             showInfo("Export result", "No result exporter plugin is available.");
             return;
         }
-        String[] choices = exporters.stream().map(e -> e.label() + " (*." + e.fileExtension() + ")").toArray(String[]::new);
-        String picked = (String) JOptionPane.showInputDialog(this, "Select export format:", "Export result",
-                JOptionPane.QUESTION_MESSAGE, null, choices, choices[0]);
-        if (picked == null) {
+        ExportOptionsDialog optionsDialog = new ExportOptionsDialog(this, result, exporters);
+        ExportOptionsDialog.Spec spec = optionsDialog.open();
+        if (spec == null) {
             return;
         }
-        DbResultExporter exporter = exporters.get(java.util.Arrays.asList(choices).indexOf(picked));
+        DbResultExporter exporter = spec.exporter();
+        final QueryResultSet exportResult = result.withColumns(spec.columns());
         JFileChooser chooser = new JFileChooser(config.lastDirectory());
         chooser.setFileFilter(new FileNameExtensionFilter(exporter.label(), exporter.fileExtension()));
         chooser.setSelectedFile(new java.io.File("result-" + LocalDateTime.now().format(FILE_TS) + "." + exporter.fileExtension()));
@@ -806,11 +935,11 @@ public final class DbMainFrame extends JFrame implements DbShell {
         }
         config.lastDirectory(target.toAbsolutePath().getParent().toString());
         final Path finalTarget = target;
-        status("Exporting " + result.rowCount() + " row(s)…");
+        status("Exporting " + exportResult.rowCount() + " row(s)…");
         new SwingWorker<Void, Void>() {
             @Override
             protected Void doInBackground() throws Exception {
-                exporter.export(result, finalTarget);
+                exporter.export(exportResult, finalTarget, spec.options());
                 return null;
             }
 
@@ -818,7 +947,7 @@ public final class DbMainFrame extends JFrame implements DbShell {
             protected void done() {
                 try {
                     get();
-                    status("Exported " + result.rowCount() + " row(s) to " + finalTarget);
+                    status("Exported " + exportResult.rowCount() + " row(s) to " + finalTarget);
                 } catch (Exception e) {
                     Throwable cause = e.getCause() == null ? e : e.getCause();
                     showError("Export failed", cause.getMessage(), cause);
@@ -854,8 +983,10 @@ public final class DbMainFrame extends JFrame implements DbShell {
     }
 
     private void refreshConnectorsForSettings() {
+        kernel.driverManager().setPooling(config.connectionPooling(), config.connectionPoolSize());
         for (SqlEditorPanel p : headers.keySet()) {
             p.refreshConnections();
+            p.applyResultLayout();
         }
         onThemeChanged();
     }
@@ -873,7 +1004,7 @@ public final class DbMainFrame extends JFrame implements DbShell {
 
     private void updateThemeSelection() {
         String pref = config.theme();
-        String[] values = {"system", "light", "dark"};
+        String[] values = {"system", "light", "dark", "contrast"};
         for (int i = 0; i < themeItems.size() && i < values.length; i++) {
             themeItems.get(i).setSelected(values[i].equals(pref));
         }
@@ -895,6 +1026,7 @@ public final class DbMainFrame extends JFrame implements DbShell {
         statusLabel.setForeground(DbTheme.textMuted());
         statusRight.setForeground(DbTheme.textMuted());
         updateThemeSelection();
+        DbI18n.applyOrientation(getRootPane());
         revalidate();
         repaint();
     }
@@ -934,6 +1066,25 @@ public final class DbMainFrame extends JFrame implements DbShell {
         }).setVisible(true);
     }
 
+    private void showDumpRestore() {
+        DbConnectionInfo c = selectedOrActiveConnection();
+        if (c == null) {
+            showInfo("Dump / Restore", "Select a connection first.");
+            return;
+        }
+        JdbcSession session = sessions.get(c.id());
+        if (session == null) {
+            showInfo("Dump / Restore", "Connect to '" + c.name() + "' first.");
+            return;
+        }
+        new DumpRestoreDialog(this, session).setVisible(true);
+    }
+
+    private void showCreateTable() {
+        DbConnectionInfo c = selectedOrActiveConnection();
+        new CreateTableDialog(this, this, c == null ? null : c.id()).setVisible(true);
+    }
+
     private void showDataSearch() {
         DbConnectionInfo c = selectedOrActiveConnection();
         new DataSearchDialog(this, this, kernel, c == null ? null : c.id()).setVisible(true);
@@ -963,6 +1114,9 @@ public final class DbMainFrame extends JFrame implements DbShell {
                 F5              Run SQL
                 Shift+F5        Run selected SQL
                 Ctrl+E          Explain plan
+                Ctrl+/          Toggle comment
+                Ctrl+D          Duplicate line / selection
+                Ctrl+L          Select line
                 Ctrl+F          Find
                 Ctrl+H          Replace
                 F3 / Shift+F3   Find next / previous
@@ -1029,18 +1183,36 @@ public final class DbMainFrame extends JFrame implements DbShell {
                 return;
             }
         }
-        config.windowState(encodeWindowState());
-        if (sidebar.isVisible() && split.getDividerLocation() > 120) {
-            config.sidebarWidth(split.getDividerLocation());
+        boolean last = OPEN_WINDOWS.size() <= 1;
+        if (last) {
+            List<DbConfig.OpenTab> openTabs = new ArrayList<>();
+            for (int i = 0; i < tabs.getTabCount(); i++) {
+                Component content = tabs.getComponentAt(i);
+                if (content instanceof SqlEditorPanel p) {
+                    openTabs.add(new DbConfig.OpenTab(p.editorTitle(), p.editorText(),
+                            p.filePath() == null ? "" : p.filePath().toString(),
+                            p.selectedConnectionId() == null ? "" : p.selectedConnectionId()));
+                }
+            }
+            config.saveOpenTabs(openTabs);
+            config.saveOpenConnectionIds(sessions.ids());
+            config.windowState(encodeWindowState());
+            if (sidebar.isVisible() && split.getDividerLocation() > 120) {
+                config.sidebarWidth(split.getDividerLocation());
+            }
         }
+        OPEN_WINDOWS.remove(this);
+        DbTheme.removeChangeListener(themeListener);
         for (SqlEditorPanel p : new ArrayList<>(headers.keySet())) {
             p.dispose();
         }
         sidebar.dispose();
         sessions.closeAll();
-        kernel.close();
         dispose();
-        System.exit(0);
+        if (last) {
+            kernel.close();
+            System.exit(0);
+        }
     }
 
     private static BufferedImage buildIcon() {
@@ -1063,24 +1235,32 @@ public final class DbMainFrame extends JFrame implements DbShell {
         private final SqlEditorPanel editor;
 
         TabHeader(String title, DbIcons.Kind icon, SqlEditorPanel editor) {
+            this(title, icon, editor == null ? null : (Runnable) () -> closeEditor(editor), editor);
+        }
+
+        TabHeader(String title, DbIcons.Kind icon, Runnable closeAction) {
+            this(title, icon, closeAction, null);
+        }
+
+        private TabHeader(String title, DbIcons.Kind icon, Runnable closeAction, SqlEditorPanel editor) {
             super(new FlowLayout(FlowLayout.LEFT, 6, 2));
             this.editor = editor;
             setOpaque(false);
             setBorder(BorderFactory.createEmptyBorder(0, 4, 0, 2));
-            JLabel iconLabel = new JLabel(DbIcons.of(icon, 14, editor == null ? DbTheme.textMuted() : DbTheme.accent()));
+            JLabel iconLabel = new JLabel(DbIcons.of(icon, 14, closeAction == null ? DbTheme.textMuted() : DbTheme.accent()));
             titleLabel = new JLabel(title);
-            titleLabel.setFont(DbFonts.ui(editor == null ? Font.BOLD : Font.PLAIN, 12.5f));
-            titleLabel.setForeground(editor == null ? DbTheme.text() : DbTheme.text());
+            titleLabel.setFont(DbFonts.ui(closeAction == null ? Font.BOLD : Font.PLAIN, 12.5f));
+            titleLabel.setForeground(DbTheme.text());
             add(iconLabel);
             add(titleLabel);
-            if (editor != null) {
+            if (closeAction != null) {
                 JButton close = new JButton(DbIcons.of(DbIcons.Kind.CLOSE, 12, DbTheme.textMuted()));
                 close.setContentAreaFilled(false);
                 close.setBorderPainted(false);
                 close.setFocusable(false);
                 close.setMargin(new java.awt.Insets(2, 3, 2, 3));
                 close.setToolTipText("Close tab (Ctrl+W)");
-                close.addActionListener(e -> closeEditor(editor));
+                close.addActionListener(e -> closeAction.run());
                 add(close);
             }
         }

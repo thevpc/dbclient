@@ -63,6 +63,16 @@ public final class SessionManager implements AutoCloseable {
         return out;
     }
 
+    public List<String> ids() {
+        List<String> out = new ArrayList<>();
+        for (Map.Entry<String, JdbcSession> e : sessions.entrySet()) {
+            if (e.getValue() != null && !e.getValue().isClosed()) {
+                out.add(e.getKey());
+            }
+        }
+        return out;
+    }
+
     public void close(String connectionId) {
         JdbcSession s = sessions.remove(connectionId);
         if (s != null) {
