@@ -613,6 +613,7 @@ public final class ConnectionSidebar extends JPanel {
             }
             menu.addSeparator();
             addMenuItem(menu, "Edit connection…", DbIcons.Kind.EDIT, () -> frame.openConnectionDialog(info));
+            addMenuItem(menu, "Duplicate connection", DbIcons.Kind.COPY, () -> frame.duplicateConnection(info));
             addMenuItem(menu, "Delete connection", DbIcons.Kind.DELETE, () -> frame.deleteConnection(info));
         } else if (last instanceof TableNode tableNode) {
             JdbcSession session = frame.sessions().get(tableNode.connection.info.id());

@@ -115,3 +115,4 @@ Legend: `[ ]` pending, `[~]` partial, `[x]` done.
 - [x] Open data search hits as result grid
 - [x] Bar chart visualization dialog with aggregation and PNG export
 - [x] Query history export through result exporters (selected columns/formats/encoding)
+- [x] Duplicate saved connection (copies all settings, secrets and group)

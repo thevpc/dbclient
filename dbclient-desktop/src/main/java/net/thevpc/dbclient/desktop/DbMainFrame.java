@@ -850,6 +850,24 @@ public final class DbMainFrame extends JFrame implements DbShell {
         status("Disconnected");
     }
 
+    public void duplicateConnection(DbConnectionInfo info) {
+        if (info == null) {
+            return;
+        }
+        DbConnectionInfo copy = new DbConnectionInfo(DbConnectionInfo.newId(), info.name() + " copy",
+                info.driverId(), info.url(), info.user(), info.password(), info.autoCommit(), info.readOnly(),
+                info.colorTag(), info.loginTimeoutSeconds(), info.isolation(), info.extraProperties(),
+                info.sshHost(), info.sshPort(), info.sshUser(), info.sshPassword(), info.sshLocalPort(),
+                info.sshKeyPath(), info.sshKeyPassphrase());
+        config.saveConnection(copy);
+        String group = config.connectionGroup(info.id());
+        if (!group.isBlank()) {
+            config.setConnectionGroup(copy.id(), group);
+        }
+        refreshConnections();
+        status("Duplicated connection '" + info.name() + "'");
+    }
+
     public void deleteConnection(DbConnectionInfo info) {
         if (info == null) {
             return;
