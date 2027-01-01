@@ -461,6 +461,77 @@ public final class DbConfig {
         save();
     }
 
+
+    public record FilterPreset(String name, String filter) {
+    }
+
+    public synchronized List<FilterPreset> filterPresets() {
+        int count = getInt("filterpresets.count", 0);
+        List<FilterPreset> out = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            String p = "filterpresets." + i + ".";
+            String name = decodeString(props.getProperty(p + "name", ""));
+            String filter = decodeString(props.getProperty(p + "filter", ""));
+            if (!name.isBlank() && !filter.isBlank()) {
+                out.add(new FilterPreset(name, filter));
+            }
+        }
+        return out;
+    }
+
+    public synchronized void addFilterPreset(String name, String filter) {
+        if (name == null || name.isBlank() || filter == null || filter.isBlank()) {
+            return;
+        }
+        List<FilterPreset> list = new ArrayList<>();
+        String cleanName = name.trim();
+        String cleanFilter = filter.trim();
+        boolean replaced = false;
+        for (FilterPreset existing : filterPresets()) {
+            if (existing.name().equalsIgnoreCase(cleanName)) {
+                if (!replaced) {
+                    list.add(new FilterPreset(cleanName, cleanFilter));
+                    replaced = true;
+                }
+            } else {
+                list.add(existing);
+            }
+        }
+        if (!replaced) {
+            list.add(new FilterPreset(cleanName, cleanFilter));
+        }
+        writeFilterPresets(list);
+    }
+
+    public synchronized void removeFilterPreset(String name) {
+        if (name == null) {
+            return;
+        }
+        List<FilterPreset> list = new ArrayList<>();
+        for (FilterPreset existing : filterPresets()) {
+            if (!existing.name().equalsIgnoreCase(name.trim())) {
+                list.add(existing);
+            }
+        }
+        writeFilterPresets(list);
+    }
+
+    private void writeFilterPresets(List<FilterPreset> presets) {
+        for (String key : new ArrayList<>(props.stringPropertyNames())) {
+            if (key.startsWith("filterpresets.")) {
+                props.remove(key);
+            }
+        }
+        props.setProperty("filterpresets.count", Integer.toString(presets.size()));
+        for (int i = 0; i < presets.size(); i++) {
+            FilterPreset p = presets.get(i);
+            String prefix = "filterpresets." + i + ".";
+            props.setProperty(prefix + "name", encodeString(p.name()));
+            props.setProperty(prefix + "filter", encodeString(p.filter()));
+        }
+        save();
+    }
+
     public synchronized void clearRecentFilters() {
         props.remove("filters.recent");
         save();

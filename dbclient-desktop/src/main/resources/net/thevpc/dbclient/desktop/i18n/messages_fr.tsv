@@ -394,3 +394,12 @@ Tables, views and columns	Tables, vues et colonnes
 Select a target connection	Sélectionnez une connexion cible
 Schema compare failed: 	Échec de la comparaison de schémas : 
 optional schema name (all schemas when empty)	nom de schéma facultatif (tous les schémas si vide)
+Filter Presets	Préréglages de filtres
+Saved filter presets	Filtres enregistrés
+No saved filter presets	Aucun filtre enregistré
+Save current filter as preset…	Enregistrer le filtre actuel comme préréglage…
+Save Filter Preset	Enregistrer le préréglage
+Preset name:	Nom du préréglage :
+Manage presets…	Gérer les préréglages…
+Select a preset	Sélectionnez un préréglage
+Filter preset saved: 	Préréglage enregistré : 

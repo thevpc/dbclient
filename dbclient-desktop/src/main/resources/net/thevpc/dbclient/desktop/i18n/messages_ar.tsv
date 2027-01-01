@@ -394,3 +394,12 @@ Tables, views and columns	الجداول والعروض والأعمدة
 Select a target connection	اختر الاتصال الهدف
 Schema compare failed: 	فشلت مقارنة المخططات: 
 optional schema name (all schemas when empty)	اسم المخطط اختياري (كل المخططات عند الفراغ)
+Filter Presets	إعدادات الفلاتر المسبقة
+Saved filter presets	الفلاتر المحفوظة
+No saved filter presets	لا توجد فلاتر محفوظة
+Save current filter as preset…	حفظ الفلتر الحالي كإعداد مسبق…
+Save Filter Preset	حفظ إعداد الفلتر
+Preset name:	اسم الإعداد المسبق:
+Manage presets…	إدارة الإعدادات المسبقة…
+Select a preset	اختر إعداداً مسبقاً
+Filter preset saved: 	تم حفظ إعداد الفلتر: 

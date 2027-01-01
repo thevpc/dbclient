@@ -394,3 +394,12 @@ Tables, views and columns	Tabellen, Views und Spalten
 Select a target connection	Zielverbindung auswählen
 Schema compare failed: 	Schemavergleich fehlgeschlagen: 
 optional schema name (all schemas when empty)	optionaler Schemaname (leer = alle Schemas)
+Filter Presets	Filtervoreinstellungen
+Saved filter presets	Gespeicherte Filter
+No saved filter presets	Keine gespeicherten Filter
+Save current filter as preset…	Aktuellen Filter als Voreinstellung speichern…
+Save Filter Preset	Filtervoreinstellung speichern
+Preset name:	Name der Voreinstellung:
+Manage presets…	Voreinstellungen verwalten…
+Select a preset	Voreinstellung auswählen
+Filter preset saved: 	Filtervoreinstellung gespeichert: 

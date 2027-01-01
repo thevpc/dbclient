@@ -1011,4 +1011,21 @@ class DbCoreTest {
             assertTrue(grid.rowCount() >= 4);
         }
     }
+
+    @Test
+    void filterPresetsPersistAndReplaceByName() throws Exception {
+        Path file = Files.createTempDirectory("dbclient-filters-").resolve("dbclient.properties");
+        DbConfig cfg = new DbConfig(file);
+        cfg.addFilterPreset("Active", "status = 1");
+        cfg.addFilterPreset("Names", "name like 'A%'");
+        cfg.addFilterPreset("Active", "status = 2");
+        List<DbConfig.FilterPreset> list = new DbConfig(file).filterPresets();
+        assertEquals(2, list.size());
+        assertEquals("Active", list.get(0).name());
+        assertEquals("status = 2", list.get(0).filter());
+        assertEquals("Names", list.get(1).name());
+        cfg.removeFilterPreset("Active");
+        assertEquals(1, new DbConfig(file).filterPresets().size());
+        assertEquals("Names", new DbConfig(file).filterPresets().get(0).name());
+    }
 }

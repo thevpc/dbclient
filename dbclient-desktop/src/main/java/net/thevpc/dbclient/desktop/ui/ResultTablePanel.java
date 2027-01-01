@@ -1,5 +1,6 @@
 package net.thevpc.dbclient.desktop.ui;
 
+import net.thevpc.dbclient.core.config.DbConfig;
 import net.thevpc.dbclient.core.session.ForeignKeyInfo;
 import net.thevpc.dbclient.core.session.JdbcSession;
 import net.thevpc.dbclient.core.session.TableInfo;
@@ -370,7 +371,52 @@ public final class ResultTablePanel extends JPanel {
             clear.addActionListener(e -> shell.config().clearRecentFilters());
             menu.add(clear);
         }
+        menu.addSeparator();
+        JMenuItem savedHeader = new JMenuItem(DbI18n.tr("Saved filter presets"));
+        savedHeader.setEnabled(false);
+        menu.add(savedHeader);
+        List<DbConfig.FilterPreset> presets = shell.config().filterPresets();
+        if (presets.isEmpty()) {
+            JMenuItem none = new JMenuItem(DbI18n.tr("No saved filter presets"));
+            none.setEnabled(false);
+            menu.add(none);
+        } else {
+            for (DbConfig.FilterPreset preset : presets) {
+                JMenuItem item = new JMenuItem(preset.name());
+                item.setToolTipText(preset.filter());
+                item.addActionListener(e -> {
+                    presetMode = null;
+                    filterField.setText(preset.filter());
+                    shell.status("Filter preset: " + preset.name());
+                });
+                menu.add(item);
+            }
+        }
+        menu.addSeparator();
+        JMenuItem savePreset = new JMenuItem(DbI18n.tr("Save current filter as preset…"));
+        savePreset.setEnabled(filterField.getText() != null && !filterField.getText().trim().isEmpty());
+        savePreset.addActionListener(e -> saveFilterPreset());
+        menu.add(savePreset);
+        JMenuItem manage = new JMenuItem(DbI18n.tr("Manage presets…"));
+        manage.addActionListener(e -> new FilterPresetsDialog(
+                javax.swing.SwingUtilities.getWindowAncestor(this), shell.config()).setVisible(true));
+        menu.add(manage);
         menu.show(anchor, 0, anchor.getHeight());
+    }
+
+    private void saveFilterPreset() {
+        String q = filterField.getText() == null ? "" : filterField.getText().trim();
+        if (q.isEmpty()) {
+            return;
+        }
+        String name = (String) javax.swing.JOptionPane.showInputDialog(this,
+                DbI18n.tr("Preset name:"), DbI18n.tr("Save Filter Preset"),
+                javax.swing.JOptionPane.QUESTION_MESSAGE, null, null, "");
+        if (name == null || name.isBlank()) {
+            return;
+        }
+        shell.config().addFilterPreset(name.trim(), q);
+        shell.status("Filter preset saved: " + name.trim());
     }
 
     private void showFilterPresets() {

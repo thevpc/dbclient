@@ -394,3 +394,12 @@ Tables, views and columns	Tabellen, views en kolommen
 Select a target connection	Selecteer een doelverbinding
 Schema compare failed: 	Schemawijzigingen mislukt: 
 optional schema name (all schemas when empty)	optionele schemanaam (leeg = alle schema’s)
+Filter Presets	Filtervoorinstellingen
+Saved filter presets	Opgeslagen filters
+No saved filter presets	Geen opgeslagen filters
+Save current filter as preset…	Huidig filter opslaan als voorinstelling…
+Save Filter Preset	Filtervoorinstelling opslaan
+Preset name:	Naam voorinstelling:
+Manage presets…	Voorinstellingen beheren…
+Select a preset	Selecteer een voorinstelling
+Filter preset saved: 	Filtervoorinstelling opgeslagen: 

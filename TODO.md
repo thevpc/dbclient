@@ -94,3 +94,4 @@ Legend: `[ ]` pending, `[~]` partial, `[x]` done.
 - [x] Show/hide result grid columns at runtime
 - [x] Execute current SQL statement at cursor (Ctrl+Shift+Enter / F9)
 - [x] Schema comparison across connections (missing/extra objects, column type/nullability/PK/default diffs)
+- [x] Saved named filter presets with management dialog
