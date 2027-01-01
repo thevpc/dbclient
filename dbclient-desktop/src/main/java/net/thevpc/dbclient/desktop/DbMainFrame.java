@@ -367,6 +367,7 @@ public final class DbMainFrame extends JFrame implements DbShell {
         addItem(edit, "Select All", null, KeyStroke.getKeyStroke(KeyEvent.VK_A, menuMask()), () -> withEditor(SqlEditorPanel::selectAll));
         edit.addSeparator();
         addItem(edit, "Find…", DbIcons.Kind.SEARCH, KeyStroke.getKeyStroke(KeyEvent.VK_F, menuMask()), () -> withEditor(e -> e.showFindBar(false)));
+        addItem(edit, "Go to Line…", DbIcons.Kind.CODE, KeyStroke.getKeyStroke(KeyEvent.VK_G, menuMask()), () -> withEditor(SqlEditorPanel::goToLine));
         addItem(edit, "Replace…", DbIcons.Kind.EDIT, KeyStroke.getKeyStroke(KeyEvent.VK_H, menuMask()), () -> withEditor(e -> e.showFindBar(true)));
         addItem(edit, "Find Next", null, KeyStroke.getKeyStroke(KeyEvent.VK_F3, 0), () -> withEditor(SqlEditorPanel::findNext));
         addItem(edit, "Find Previous", null, KeyStroke.getKeyStroke(KeyEvent.VK_F3, InputEvent.SHIFT_DOWN_MASK), () -> withEditor(SqlEditorPanel::findPrevious));

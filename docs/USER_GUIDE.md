@@ -30,7 +30,7 @@ _Dark theme (`--theme=dark`):_
   keywords, functions).
 - **Shift+F5** — format SQL.
 - **Ctrl+E** — explain plan (tree view for supported dialects).
-- **Ctrl+F / Ctrl+H** — find / replace.
+- **Ctrl+F / Ctrl+H** — find / replace; **Ctrl+G** — go to line.
 - **Ctrl+/** — toggle line comment; **Ctrl+D** — duplicate line/selection;
   **Shift+Ctrl+Space** — select current statement.
 - Named parameters `:name` and `${name}` prompt for values on run. Use

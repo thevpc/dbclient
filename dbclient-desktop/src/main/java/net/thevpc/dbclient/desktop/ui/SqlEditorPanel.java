@@ -316,6 +316,55 @@ public final class SqlEditorPanel extends JPanel {
         });
     }
 
+
+    /** Prompts for a line number and moves the caret to that line. */
+    public void goToLine() {
+        String text = editor.getText();
+        int currentLine = 1;
+        int caret = Math.min(editor.getCaretPosition(), text.length());
+        for (int i = 0; i < caret; i++) {
+            if (text.charAt(i) == '\n') {
+                currentLine++;
+            }
+        }
+        String input = (String) javax.swing.JOptionPane.showInputDialog(this,
+                DbI18n.tr("Line number:"), DbI18n.tr("Go to Line"),
+                javax.swing.JOptionPane.QUESTION_MESSAGE, null, null, Integer.toString(currentLine));
+        if (input == null || input.isBlank()) {
+            return;
+        }
+        int line;
+        try {
+            line = Integer.parseInt(input.trim());
+        } catch (NumberFormatException e) {
+            shell.status(DbI18n.tr("Invalid line number"));
+            return;
+        }
+        int lineCount = 1;
+        for (int i = 0; i < text.length(); i++) {
+            if (text.charAt(i) == '\n') {
+                lineCount++;
+            }
+        }
+        if (line < 1 || line > lineCount) {
+            shell.status(DbI18n.tr("Invalid line number"));
+            return;
+        }
+        int offset = 0;
+        int current = 1;
+        while (current < line) {
+            int nl = text.indexOf('\n', offset);
+            if (nl < 0) {
+                break;
+            }
+            offset = nl + 1;
+            current++;
+        }
+        editor.setCaretPosition(Math.min(offset, text.length()));
+        editor.requestFocusInWindow();
+        setState("Line " + line + " / " + lineCount, false);
+    }
+
     public void showFindBar(boolean replace) {
         replaceField.setVisible(replace);
         replaceLabel.setVisible(replace);
@@ -511,6 +560,13 @@ public final class SqlEditorPanel extends JPanel {
     }
 
     private void installEditorKeys() {
+        editor.getInputMap().put(KeyStroke.getKeyStroke(KeyEvent.VK_G, java.awt.event.InputEvent.CTRL_DOWN_MASK), "dbclient.gotoLine");
+        editor.getActionMap().put("dbclient.gotoLine", new javax.swing.AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                goToLine();
+            }
+        });
         editor.getInputMap().put(KeyStroke.getKeyStroke(KeyEvent.VK_F5, 0), "dbclient.run");
         editor.getActionMap().put("dbclient.run", new javax.swing.AbstractAction() {
             @Override
