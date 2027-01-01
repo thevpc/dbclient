@@ -32,6 +32,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class DbCoreTest {
     @BeforeAll
     static void nuts() {
+        System.setProperty("nuts.keychain.backend", "none");
         Nuts.require();
     }
 
@@ -48,6 +49,9 @@ class DbCoreTest {
         cfg.addHistory(new DbQueryHistoryEntry("Local H2", "select * from t", Instant.ofEpochMilli(2000), 30, false));
         cfg.addPluginCoordinate("net.thevpc.dbclient.examples:dbclient-plugin-hello:1.0.0");
         cfg.theme("dark");
+        cfg.resultLayout("right");
+        cfg.connectionPooling(true);
+        cfg.connectionPoolSize(6);
         cfg.editorFontSize(16);
         cfg.maxRows(500);
 
@@ -65,10 +69,13 @@ class DbCoreTest {
         assertTrue(r.readOnly());
         assertEquals("green", r.colorTag());
         assertFalse(Files.readString(file).contains("s3cr3t"));
-        assertTrue(Files.exists(dir.resolve("dbclient.properties.key")));
+        assertTrue(Files.readString(file).contains("nuts\\:v1\\:default"));
         assertEquals("c1", reload.lastConnectionId());
         assertEquals(List.of("net.thevpc.dbclient.examples:dbclient-plugin-hello:1.0.0"), reload.pluginCoordinates());
         assertEquals("dark", reload.theme());
+        assertEquals("right", reload.resultLayout());
+        assertTrue(reload.connectionPooling());
+        assertEquals(6, reload.connectionPoolSize());
         assertEquals(16, reload.editorFontSize());
         assertEquals(500, reload.maxRows());
 
@@ -174,20 +181,56 @@ class DbCoreTest {
 
             // built-in exporters
             List<DbResultExporter> exporters = registry.extensions(DbResultExporter.class);
-            assertEquals(4, exporters.size());
+            assertEquals(6, exporters.size());
             Path dir = Files.createTempDirectory("dbclient-export-");
             Path csv = dir.resolve("out.csv");
             registry.find(DbResultExporter.class, "csv").export(rows, csv);
             String csvText = Files.readString(csv);
             assertTrue(csvText.startsWith("ID,NAME"));
             assertTrue(csvText.contains("1,Ada"));
+            Path csvCustom = dir.resolve("out_custom.csv");
+            registry.find(DbResultExporter.class, "csv").export(rows.withColumns(new int[]{1}), csvCustom,
+                    java.util.Map.of("includeHeader", false, "nullText", "N/A", "delimiter", ";"));
+            String csvCustomText = Files.readString(csvCustom);
+            assertFalse(csvCustomText.startsWith("NAME"));
+            assertTrue(csvCustomText.contains("Ada"));
             Path json = dir.resolve("out.json");
             registry.find(DbResultExporter.class, "json").export(rows, json);
             String jsonText = Files.readString(json);
             assertTrue(jsonText.contains("\"NAME\": \"Linus\""));
+            assertTrue(session.executeScript("create table people_json_copy(id int primary key, name varchar(50))", 10, 10).success());
+            int jsonImported = new net.thevpc.dbclient.core.spi.JsonTableImporter()
+                    .importFile(session, "PUBLIC.PEOPLE_JSON_COPY", json, true, java.util.Map.of());
+            assertEquals(2, jsonImported);
+            var jsonQuery = session.executeScript("select name from people_json_copy order by id", 10, 10);
+            assertTrue(jsonQuery.success(), jsonQuery::error);
+            assertEquals("Ada", jsonQuery.lastResult().value(0, 0));
             Path sql = dir.resolve("out.sql");
             registry.find(DbResultExporter.class, "sql").export(rows, sql);
             assertTrue(Files.readString(sql).startsWith("INSERT INTO"));
+            Path xml = dir.resolve("out.xml");
+            registry.find(DbResultExporter.class, "xml").export(rows, xml);
+            String xmlText = Files.readString(xml);
+            assertTrue(xmlText.startsWith("<?xml"));
+            assertTrue(xmlText.contains("<NAME>Ada</NAME>"));
+            Path tson = dir.resolve("out.tson");
+            registry.find(DbResultExporter.class, "tson").export(rows, tson);
+            String tsonText = Files.readString(tson);
+            assertTrue(tsonText.contains("rows"));
+            assertTrue(tsonText.contains("Ada"));
+            var tsonRoot = net.thevpc.nuts.elem.NElementReader.ofTson().read(tsonText).asObject().get();
+            assertEquals(2, tsonRoot.get("rows").get().asArray().get().children().size());
+            assertEquals("Ada", tsonRoot.get("rows").get().asArray().get().children().get(0)
+                    .asArray().get().children().get(1).asStringValue().get());
+            assertTrue(session.executeScript("create table people_copy(id int primary key, name varchar(50))", 10, 10).success());
+            int tsonImported = net.thevpc.dbclient.core.spi.TsonTableImporter.class
+                    .getDeclaredConstructor().newInstance()
+                    .importFile(session, "PUBLIC.PEOPLE_COPY", tson, true, java.util.Map.of());
+            assertEquals(2, tsonImported);
+            var tsonQuery = session.executeScript("select name from people_copy order by id", 10, 10);
+            assertTrue(tsonQuery.success(), tsonQuery::error);
+            assertEquals("Ada", tsonQuery.lastResult().value(0, 0));
+            assertEquals("Linus", tsonQuery.lastResult().value(1, 0));
         }
     }
 
@@ -234,6 +277,167 @@ class DbCoreTest {
     }
 
     @Test
+    void dialectsDriveQuotingExplainPreviewAndScriptSplitting() {
+        var pg = net.thevpc.dbclient.core.sql.DbDialects.get("postgresql");
+        assertEquals("\"users\"", pg.quoteIdentifier("users"));
+        assertTrue(pg.previewSql("public", "users", 10).endsWith("LIMIT 10"));
+        assertTrue(pg.explainSql("select 1").startsWith("EXPLAIN"));
+        assertTrue(pg.supportsSchemas());
+        var mysql = net.thevpc.dbclient.core.sql.DbDialects.get("mysql");
+        assertEquals("`users`", mysql.quoteIdentifier("users"));
+        assertTrue(mysql.supportsDelimiterDirective());
+        var mssql = net.thevpc.dbclient.core.sql.DbDialects.get("sqlserver");
+        assertEquals("[users]", mssql.quoteIdentifier("users"));
+        assertTrue(mssql.previewSql("dbo", "users", 5).startsWith("SELECT TOP 5"));
+        assertFalse(mssql.supportsExplain());
+        assertTrue(mssql.supportsGoBatch());
+        var oracle = net.thevpc.dbclient.core.sql.DbDialects.get("oracle");
+        assertTrue(oracle.previewSql("HR", "EMP", 5).contains("FETCH FIRST 5 ROWS ONLY"));
+        assertTrue(oracle.explainSql("select 1").startsWith("EXPLAIN PLAN FOR"));
+        var sqlite = net.thevpc.dbclient.core.sql.DbDialects.get("sqlite");
+        assertTrue(sqlite.explainSql("select 1").startsWith("EXPLAIN QUERY PLAN"));
+        assertFalse(net.thevpc.dbclient.core.sql.DbDialects.get("derby").supportsExplain());
+
+        assertEquals(2, SqlScriptSplitter.split("select 1\nGO\nselect 2", mssql).size());
+        assertEquals(1, SqlScriptSplitter.split("select 1\nGO\nselect 2").size());
+        List<String> mysqlParts = SqlScriptSplitter.split(
+                "DELIMITER //\nCREATE PROCEDURE p() BEGIN SELECT 1; END//\nDELIMITER ;\nSELECT 2", mysql);
+        assertEquals(2, mysqlParts.size());
+        assertTrue(mysqlParts.get(0).contains("CREATE PROCEDURE"));
+        assertEquals("SELECT 2", mysqlParts.get(1));
+        var span = SqlScriptSplitter.statementAt("select 1; select 2;", 14, pg);
+        assertNotNull(span);
+        assertTrue(span.sql().toLowerCase().startsWith("select 2"));
+
+        String formatted = SqlFormatter.format(
+                "select count(*) as cnt from users u left join org o on o.id=u.org_id", pg);
+        assertTrue(formatted.contains("LEFT JOIN"));
+        assertFalse(formatted.contains("LEFT\nJOIN"));
+        assertTrue(formatted.contains("COUNT(*)"));
+    }
+
+    @Test
+    void cursorPagesRowsAndUpdatesWork() throws Exception {
+        DbClientRegistry registry = new DbClientRegistry();
+        new CoreDbPlugin().init(new DbClientContext(registry, new DbConfig(null)));
+        DbDriverManager dm = new DbDriverManager(registry);
+        DbConnectionInfo info = new DbConnectionInfo("h2cur", "Cursor H2", "h2",
+                "jdbc:h2:mem:dbclient_cursor_test;DB_CLOSE_DELAY=-1", "sa", "", true, false, "blue");
+        try (JdbcSession session = JdbcSession.open(info, dm)) {
+            QueryBatch setup = session.executeScript("""
+                    create table nums(id int primary key);
+                    insert into nums values (1),(2),(3),(4),(5);
+                    """, 100, 10);
+            assertTrue(setup.success(), setup::error);
+            try (var cursor = session.openCursor("select id from nums order by id", 10, 2)) {
+                var p1 = cursor.fetch(2);
+                assertEquals(2, p1.rowCount());
+                assertTrue(p1.truncated());
+                assertEquals(1, p1.value(0, 0));
+                var p2 = cursor.fetch(2);
+                assertEquals(2, p2.rowCount());
+                assertTrue(p2.truncated());
+                assertEquals(3, p2.value(0, 0));
+                var p3 = cursor.fetch(2);
+                assertEquals(1, p3.rowCount());
+                assertFalse(p3.truncated());
+                assertEquals(5, p3.value(0, 0));
+                assertTrue(cursor.isClosed());
+            }
+            var u = session.executeScript("update nums set id = id where id = 1", 10, 10);
+            assertTrue(u.success());
+            assertEquals(1, u.lastResult().updateCount());
+            var sub = u.lastResult().subset(new int[]{0});
+            assertEquals(0, sub.rowCount());
+        }
+    }
+
+    @Test
+    void openTabsAndAdvancedConnectionSettingsPersist() throws Exception {
+        Path dir = Files.createTempDirectory("dbclient-workspace-");
+        Path file = dir.resolve("dbclient.properties");
+        DbConfig cfg = new DbConfig(file);
+        DbConnectionInfo info = new DbConnectionInfo("adv", "Advanced", "postgresql",
+                "jdbc:postgresql://db:5432/app", "u", "p", false, true, "red",
+                15, "SERIALIZABLE", "sslmode=require;ssl=true",
+                "bastion", 2222, "ops", "ssh-secret", 15432, "~/.ssh/id_rsa", "key-pass");
+        cfg.saveConnection(info);
+        cfg.addRecentFile("/tmp/a.sql");
+        cfg.saveOpenTabs(List.of(new DbConfig.OpenTab("Query 1", "select 1", "/tmp/a.sql", "adv")));
+        DbConfig reload = new DbConfig(file);
+        DbConnectionInfo r = reload.connection("adv");
+        assertNotNull(r);
+        assertEquals(15, r.loginTimeoutSeconds());
+        assertEquals("SERIALIZABLE", r.isolation());
+        assertEquals("sslmode=require;ssl=true", r.extraProperties());
+        assertTrue(r.sshEnabled());
+        assertTrue(r.displayLabel().contains("[SSH bastion]"));
+        assertTrue(r.routeLabel().contains("bastion"));
+        assertEquals("bastion", r.sshHost());
+        assertEquals(2222, r.sshPort());
+        assertEquals("ops", r.sshUser());
+        assertEquals("ssh-secret", r.sshPassword());
+        assertEquals(15432, r.sshLocalPort());
+        assertEquals("~/.ssh/id_rsa", r.sshKeyPath());
+        assertEquals("key-pass", r.sshKeyPassphrase());
+        assertFalse(Files.readString(file).contains("ssh-secret"));
+        assertFalse(Files.readString(file).contains("key-pass"));
+        assertEquals(List.of("/tmp/a.sql"), reload.recentFiles());
+        List<DbConfig.OpenTab> tabs = reload.loadOpenTabs();
+        assertEquals(1, tabs.size());
+        assertEquals("Query 1", tabs.get(0).title());
+        assertEquals("select 1", tabs.get(0).sql());
+        assertEquals("/tmp/a.sql", tabs.get(0).filePath());
+        assertEquals("adv", tabs.get(0).connectionId());
+    }
+
+    @Test
+    void tableTransferCopiesRowsAndCreatesTarget() throws Exception {
+        DbClientRegistry registry = new DbClientRegistry();
+        new CoreDbPlugin().init(new DbClientContext(registry, new DbConfig(null)));
+        DbDriverManager dm = new DbDriverManager(registry);
+        DbConnectionInfo info = new DbConnectionInfo("htx", "Transfer H2", "h2",
+                "jdbc:h2:mem:dbclient_transfer_test;DB_CLOSE_DELAY=-1", "sa", "", true, false, "blue");
+        try (JdbcSession session = JdbcSession.open(info, dm)) {
+            QueryBatch setup = session.executeScript("""
+                    create table src_items(id int primary key, name varchar(50), extra varchar(20));
+                    insert into src_items values (1,'A','x'),(2,'B','y'),(3,'C','z');
+                    """, 100, 10);
+            assertTrue(setup.success(), setup::error);
+            TableInfo src = session.tables().stream().filter(t -> t.name().equalsIgnoreCase("SRC_ITEMS")).findFirst().orElseThrow();
+            var report = net.thevpc.dbclient.core.session.TableTransferService.copyTable(
+                    session, src, session, "dst_items", true);
+            assertEquals(3, report.rows());
+            assertTrue(report.createdTarget());
+            var q = session.executeScript("select name from \"dst_items\" order by id", 10, 10);
+            assertTrue(q.success(), q::error);
+            assertEquals(3, q.lastResult().rowCount());
+            assertEquals("A", q.lastResult().value(0, 0));
+            // existing target with subset columns: map by name
+            session.executeScript("create table dst_partial(name varchar(50))", 10, 10);
+            var report2 = net.thevpc.dbclient.core.session.TableTransferService.copyTable(
+                    session, src, session, "dst_partial", false);
+            assertEquals(3, report2.rows());
+            var q2 = session.executeScript("select count(*) from dst_partial", 10, 10);
+            assertEquals(3L, ((Number) q2.lastResult().value(0, 0)).longValue());
+        }
+    }
+
+    @Test
+    void sqlVariablesSubstituteOutsideStringsAndComments() {
+        String sql = "select ':notme', :id, ${name}, :id from t -- :ignored\nwhere x = :score";
+        assertEquals(List.of("id", "name", "score"),
+                net.thevpc.dbclient.core.sql.SqlVariables.findNames(sql));
+        String out = net.thevpc.dbclient.core.sql.SqlVariables.substitute(sql,
+                java.util.Map.of("id", "42", "name", "O'Reilly", "score", "3.5"));
+        assertTrue(out.contains("':notme'"));
+        assertTrue(out.contains("42"));
+        assertTrue(out.contains("'O''Reilly'"));
+        assertTrue(out.contains("-- :ignored"));
+        assertTrue(out.contains("3.5"));
+    }
+
+    @Test
     void pluginLoaderDiscoversBuiltinCoreAndParsesCoordinates() {
         DbPluginLoader.LoadResult loaded = DbPluginLoader.load(List.of());
         assertTrue(loaded.loaded().stream().anyMatch(p -> p.plugin() instanceof CoreDbPlugin));
@@ -242,5 +446,230 @@ class DbCoreTest {
                 DbPluginLoader.parseCoordinate("net.thevpc.dbclient.examples:dbclient-plugin-hello:1.0.0").toString());
         assertEquals("net.thevpc.dbclient.examples:dbclient-plugin-hello#1.0.0",
                 DbPluginLoader.parseCoordinate("net.thevpc.dbclient.examples:dbclient-plugin-hello#1.0.0").toString());
+    }
+
+    @Test
+    void resultAggregatorGroupsAndPivots() {
+        List<net.thevpc.dbclient.core.session.ResultColumn> cols = List.of(
+                new net.thevpc.dbclient.core.session.ResultColumn("dept", "dept", "VARCHAR", java.sql.Types.VARCHAR, 20, 0, true, null),
+                new net.thevpc.dbclient.core.session.ResultColumn("region", "region", "VARCHAR", java.sql.Types.VARCHAR, 20, 0, true, null),
+                new net.thevpc.dbclient.core.session.ResultColumn("amount", "amount", "INTEGER", java.sql.Types.INTEGER, 10, 0, true, null));
+        List<Object[]> rows = List.of(
+                new Object[]{"A", "east", 10},
+                new Object[]{"A", "west", 20},
+                new Object[]{"B", "east", 5},
+                new Object[]{"A", "east", 15});
+        QueryResultSet source = QueryResultSet.rows("select dept, region, amount from t", cols, rows, false, 4);
+        QueryResultSet grouped = net.thevpc.dbclient.core.session.ResultAggregator.group(
+                source, new int[]{0}, 2, net.thevpc.dbclient.core.session.ResultAggregator.Function.SUM);
+        assertEquals(2, grouped.rowCount());
+        assertEquals(2, grouped.columnCount());
+        assertEquals("dept", grouped.columns().get(0).label());
+        assertEquals("SUM(amount)", grouped.columns().get(1).label());
+        assertEquals("A", grouped.value(0, 0));
+        assertEquals(45L, ((Number) grouped.value(0, 1)).longValue());
+        assertEquals("B", grouped.value(1, 0));
+        assertEquals(5L, ((Number) grouped.value(1, 1)).longValue());
+
+        QueryResultSet distinct = net.thevpc.dbclient.core.session.ResultAggregator.group(
+                source, new int[]{0}, 1, net.thevpc.dbclient.core.session.ResultAggregator.Function.COUNT_DISTINCT);
+        assertEquals(2L, ((Number) distinct.value(0, 1)).longValue());
+        assertEquals(1L, ((Number) distinct.value(1, 1)).longValue());
+
+        QueryResultSet pivot = net.thevpc.dbclient.core.session.ResultAggregator.pivot(
+                source, new int[]{0}, 1, 2, net.thevpc.dbclient.core.session.ResultAggregator.Function.SUM);
+        assertEquals(3, pivot.columnCount());
+        assertEquals("east", pivot.columns().get(1).label());
+        assertEquals("west", pivot.columns().get(2).label());
+        assertEquals(2, pivot.rowCount());
+        assertEquals(25L, ((Number) pivot.value(0, 1)).longValue());
+        assertEquals(20L, ((Number) pivot.value(0, 2)).longValue());
+        assertEquals(5L, ((Number) pivot.value(1, 1)).longValue());
+        assertNull(pivot.value(1, 2));
+
+        QueryResultSet count = net.thevpc.dbclient.core.session.ResultAggregator.group(
+                source, new int[]{0}, 2, net.thevpc.dbclient.core.session.ResultAggregator.Function.COUNT, "rows");
+        assertEquals("rows", count.columns().get(1).label());
+        assertEquals(3L, ((Number) count.value(0, 1)).longValue());
+    }
+
+    @Test
+    void sqlLinterFindsCommonIssues() {
+        var selectStar = net.thevpc.dbclient.core.sql.SqlLinter.lint(
+                "select * from users u join orders o on u.id = o.user_id where u.id = 1");
+        assertTrue(selectStar.stream().anyMatch(i -> i.code().equals("select-star") && i.severity() == net.thevpc.dbclient.core.sql.SqlLinter.Severity.INFO));
+        var deleteNoWhere = net.thevpc.dbclient.core.sql.SqlLinter.lint("delete from users");
+        assertTrue(deleteNoWhere.stream().anyMatch(i -> i.code().equals("dml-without-where")));
+        var updateNoWhere = net.thevpc.dbclient.core.sql.SqlLinter.lint("update users set name = 'x'");
+        assertTrue(updateNoWhere.stream().anyMatch(i -> i.code().equals("dml-without-where")));
+        var paren = net.thevpc.dbclient.core.sql.SqlLinter.lint("select count(1 from t");
+        assertTrue(paren.stream().anyMatch(i -> i.code().equals("unbalanced-paren") && i.severity() == net.thevpc.dbclient.core.sql.SqlLinter.Severity.ERROR));
+        var trailing = net.thevpc.dbclient.core.sql.SqlLinter.lint("select a, from t");
+        assertTrue(trailing.stream().anyMatch(i -> i.code().equals("trailing-comma")));
+        var join = net.thevpc.dbclient.core.sql.SqlLinter.lint("select a.id from a join b where a.id = 1");
+        assertTrue(join.stream().anyMatch(i -> i.code().equals("join-without-on")));
+        var pg = net.thevpc.dbclient.core.sql.SqlLinter.lint("select `name` from users",
+                net.thevpc.dbclient.core.sql.DbDialects.get("postgresql"));
+        assertTrue(pg.stream().anyMatch(i -> i.code().equals("dialect-backtick")));
+        var clean = net.thevpc.dbclient.core.sql.SqlLinter.lint(
+                "select u.id, u.name from users u join orders o on o.user_id = u.id where u.id = 1");
+        assertTrue(clean.isEmpty(), clean::toString);
+    }
+
+    @Test
+    void nativeDumpPlansAvoidPasswordsInArgumentsAndH2RoundTrips() throws Exception {
+        DbConnectionInfo pg = new DbConnectionInfo("pg1", "Postgres", "postgresql",
+                "jdbc:postgresql://db.example:5433/sales?ssl=true", "alice", "s3cr3t", true, false, "blue");
+        var dump = net.thevpc.dbclient.core.session.NativeDbTools.dumpPlan(pg, Path.of("/tmp/sales.sql"));
+        assertTrue(dump.program().endsWith("pg_dump"), dump.program());
+        assertTrue(dump.args().contains("db.example"));
+        assertTrue(dump.args().contains("5433"));
+        assertTrue(dump.args().contains("sales"));
+        assertFalse(dump.args().stream().anyMatch(a -> a.contains("s3cr3t")));
+        assertEquals("s3cr3t", dump.env().get("PGPASSWORD"));
+        var restore = net.thevpc.dbclient.core.session.NativeDbTools.restorePlan(pg, Path.of("/tmp/sales.sql"));
+        assertTrue(restore.program().endsWith("psql"), restore.program());
+        assertFalse(restore.args().stream().anyMatch(a -> a.contains("s3cr3t")));
+        assertEquals("s3cr3t", restore.env().get("PGPASSWORD"));
+
+        DbConnectionInfo mysql = new DbConnectionInfo("my1", "MySQL", "mysql",
+                "jdbc:mysql://localhost:3307/shop", "root", "p@ss", true, false, "blue");
+        var mplan = net.thevpc.dbclient.core.session.NativeDbTools.dumpPlan(mysql, Path.of("/tmp/shop.sql"));
+        assertTrue(mplan.program().contains("mysqldump") || mplan.program().contains("mariadb-dump"));
+        assertFalse(mplan.args().stream().anyMatch(a -> a.contains("p@ss")));
+        assertEquals("p@ss", mplan.env().get("MYSQL_PWD"));
+        assertTrue(mplan.args().contains("--result-file=/tmp/shop.sql"));
+
+        DbClientRegistry registry = new DbClientRegistry();
+        new CoreDbPlugin().init(new DbClientContext(registry, new DbConfig(null)));
+        DbDriverManager dm = new DbDriverManager(registry);
+        DbConnectionInfo info = new DbConnectionInfo("hdump", "H2 Dump", "h2",
+                "jdbc:h2:mem:dbclient_dump_test;DB_CLOSE_DELAY=-1", "sa", "", true, false, "blue");
+        Path dumpFile = Files.createTempDirectory("dbclient-h2-dump-").resolve("backup.sql");
+        try (JdbcSession session = JdbcSession.open(info, dm)) {
+            var setup = session.executeScript("""
+                    create table dump_items(id int primary key, label varchar(50));
+                    insert into dump_items values (1, 'one'), (2, 'two');
+                    """, 10, 10);
+            assertTrue(setup.success(), setup::error);
+            String out = net.thevpc.dbclient.core.session.NativeDbTools.dump(session, dumpFile);
+            assertTrue(Files.isRegularFile(dumpFile));
+            assertTrue(out.contains("SCRIPT TO"), out);
+            var clear = session.executeScript("drop table dump_items", 10, 10);
+            assertTrue(clear.success(), clear::error);
+            String restored = net.thevpc.dbclient.core.session.NativeDbTools.restore(session, dumpFile);
+            assertTrue(restored.contains("RUNSCRIPT"), restored);
+            var verify = session.executeScript("select label from dump_items order by id", 10, 10);
+            assertTrue(verify.success(), verify::error);
+            assertEquals(2, verify.lastResult().rowCount());
+            assertEquals("one", verify.lastResult().value(0, 0));
+            assertEquals("two", verify.lastResult().value(1, 0));
+            var status = net.thevpc.dbclient.core.session.NativeDbTools.status(info);
+            assertTrue(status.supported());
+            assertTrue(status.dumpAvailable());
+            assertTrue(status.restoreAvailable());
+        }
+        var sqlite = new DbConnectionInfo("sq1", "SQLite", "sqlite", "jdbc:sqlite:/tmp/app.db", "", "", true, false, "blue");
+        var splan = net.thevpc.dbclient.core.session.NativeDbTools.dumpPlan(sqlite, Path.of("/tmp/app.sql"));
+        assertTrue(splan.args().contains("/tmp/app.db"));
+        assertTrue(splan.args().contains(".dump"));
+    }
+
+    @Test
+    void viewAndSequenceDdlIsAvailable() throws Exception {
+        DbClientRegistry registry = new DbClientRegistry();
+        new CoreDbPlugin().init(new DbClientContext(registry, new DbConfig(null)));
+        DbDriverManager dm = new DbDriverManager(registry);
+        DbConnectionInfo info = new DbConnectionInfo("hv", "H2 View", "h2",
+                "jdbc:h2:mem:dbclient_view_test;DB_CLOSE_DELAY=-1", "sa", "", true, false, "blue");
+        try (JdbcSession session = JdbcSession.open(info, dm)) {
+            var setup = session.executeScript("""
+                    create table v_src(id int, label varchar(20));
+                    insert into v_src values (1, 'x');
+                    create view v_items as select id, label from v_src;
+                    create sequence seq_items start with 5 increment by 2;
+                    """, 10, 10);
+            assertTrue(setup.success(), setup::error);
+            TableInfo view = session.tables().stream()
+                    .filter(t -> t.name().equalsIgnoreCase("v_items") && t.view())
+                    .findFirst().orElseThrow();
+            String viewDdl = net.thevpc.dbclient.core.sql.SchemaDdlGenerator.generateTableDdl(session, view);
+            assertTrue(viewDdl.toUpperCase(java.util.Locale.ROOT).contains("CREATE VIEW"), viewDdl);
+            assertTrue(viewDdl.toUpperCase(java.util.Locale.ROOT).contains("V_ITEMS"), viewDdl);
+            var seq = session.sequences().stream().filter(s -> s.name().equalsIgnoreCase("seq_items")).findFirst().orElseThrow();
+            String seqDdl = net.thevpc.dbclient.core.sql.SchemaDdlGenerator.generateSequenceDdl(session, seq);
+            assertTrue(seqDdl.toUpperCase(java.util.Locale.ROOT).contains("CREATE SEQUENCE"), seqDdl);
+        }
+    }
+
+    @Test
+    void connectionPoolReusesShortLivedSessions() throws Exception {
+        DbClientRegistry registry = new DbClientRegistry();
+        new CoreDbPlugin().init(new DbClientContext(registry, new DbConfig(null)));
+        DbDriverManager dm = new DbDriverManager(registry);
+        DbConnectionInfo info = new DbConnectionInfo("hpool", "H2 Pool", "h2",
+                "jdbc:h2:mem:dbclient_pool_test;DB_CLOSE_DELAY=-1", "sa", "", true, false, "blue");
+        try {
+            try (JdbcSession session = JdbcSession.open(info, dm)) {
+                var r = session.executeScript("create table pool_t(id int primary key); insert into pool_t values (7);", 10, 10);
+                assertTrue(r.success(), r::error);
+            }
+            assertEquals(0, dm.poolIdleCount());
+            dm.setPooling(true, 2);
+            try (JdbcSession session = JdbcSession.open(info, dm)) {
+                var q = session.executeScript("select id from pool_t", 10, 10);
+                assertTrue(q.success(), q::error);
+                assertEquals(7, ((Number) q.lastResult().value(0, 0)).intValue());
+            }
+            assertEquals(1, dm.poolIdleCount());
+            try (JdbcSession session = JdbcSession.open(info, dm)) {
+                assertEquals(0, dm.poolIdleCount());
+                var r = session.executeScript("insert into pool_t values (8)", 10, 10);
+                assertTrue(r.success(), r::error);
+            }
+            assertEquals(1, dm.poolIdleCount());
+            dm.setPooling(false, 2);
+            assertEquals(0, dm.poolIdleCount());
+        } finally {
+            dm.close();
+        }
+    }
+
+    @Test
+    void proxyConfigParsesAndMergesExtraProperties() {
+        var cfg = net.thevpc.dbclient.core.config.DbProxyConfig.parse(
+                "sslmode=require;proxy.type=socks5;proxy.host=127.0.0.1;proxy.port=1080");
+        assertTrue(cfg.enabled());
+        assertTrue(cfg.isSocks());
+        assertEquals("127.0.0.1", cfg.host());
+        assertEquals(1080, cfg.port());
+        String merged = net.thevpc.dbclient.core.config.DbProxyConfig.merge(
+                "sslmode=require;proxy.type=http;proxy.host=old;proxy.port=1", "socks5", "proxy.lan", 9050);
+        assertTrue(merged.contains("sslmode=require"));
+        assertTrue(merged.contains("proxy.type=socks5"));
+        assertTrue(merged.contains("proxy.host=proxy.lan"));
+        assertTrue(merged.contains("proxy.port=9050"));
+        assertFalse(merged.contains("proxy.lan;proxy.port=1"));
+        String cleared = net.thevpc.dbclient.core.config.DbProxyConfig.merge(
+                "sslmode=require;proxy.type=http;proxy.host=x;proxy.port=1", "none", "", 0);
+        assertEquals("sslmode=require", cleared);
+        assertFalse(net.thevpc.dbclient.core.config.DbProxyConfig.parse(
+                "proxy.type=socks5;proxy.host=;proxy.port=0").enabled());
+    }
+
+    @Test
+    void pluginCatalogLoadsBundledAndCustomEntries() throws Exception {
+        var bundled = net.thevpc.dbclient.core.plugin.DbPluginCatalog.load();
+        assertTrue(bundled.stream().anyMatch(e -> e.id().equals("hello")));
+        assertTrue(bundled.stream().anyMatch(e -> e.coordinate().contains("dbclient-plugin-excel")));
+        Path custom = Files.createTempFile("dbclient-catalog-", ".tsv");
+        Files.writeString(custom, """
+                # custom catalog
+                custom\tCustom Plugin\tcom.acme:custom-plugin:2.0.0\tTesting\tA custom catalog entry
+                bad line without tabs
+                """);
+        var merged = net.thevpc.dbclient.core.plugin.DbPluginCatalog.load(custom);
+        assertTrue(merged.stream().anyMatch(e -> e.id().equals("custom") && e.coordinate().equals("com.acme:custom-plugin:2.0.0")));
+        assertTrue(merged.stream().anyMatch(e -> e.id().equals("hello")));
     }
 }
