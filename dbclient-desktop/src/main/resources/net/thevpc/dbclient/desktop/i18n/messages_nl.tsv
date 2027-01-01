@@ -417,3 +417,14 @@ Select a history entry first	Selecteer eerst een geschiedenisitem
 Copied SQL	SQL gekopieerd
 Deleted history entry	Geschiedenisitem verwijderd
 Delete selected history entry	Geselecteerd geschiedenisitem verwijderen
+Create Index	Index maken
+New Index…	Nieuwe index…
+Drop Index…	Index verwijderen…
+Index name	Indexnaam
+Unique	Uniek
+Select at least one column	Selecteer minstens één kolom
+Executing…	Uitvoeren…
+Index created	Index gemaakt
+Index dropped	Index verwijderd
+Drop index failed	Index verwijderen mislukt
+Drop index	Index verwijderen

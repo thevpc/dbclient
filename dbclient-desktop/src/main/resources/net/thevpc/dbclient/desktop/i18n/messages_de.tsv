@@ -417,3 +417,14 @@ Select a history entry first	Wählen Sie zuerst einen Verlaufseintrag aus
 Copied SQL	SQL kopiert
 Deleted history entry	Verlaufseintrag gelöscht
 Delete selected history entry	Ausgewählten Verlaufseintrag löschen
+Create Index	Index erstellen
+New Index…	Neuer Index…
+Drop Index…	Index löschen…
+Index name	Indexname
+Unique	Eindeutig
+Select at least one column	Mindestens eine Spalte auswählen
+Executing…	Wird ausgeführt…
+Index created	Index erstellt
+Index dropped	Index gelöscht
+Drop index failed	Löschen des Index fehlgeschlagen
+Drop index	Index löschen

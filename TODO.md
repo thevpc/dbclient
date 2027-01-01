@@ -97,3 +97,4 @@ Legend: `[ ]` pending, `[~]` partial, `[x]` done.
 - [x] Saved named filter presets with management dialog
 - [x] Data search match modes (contains/exact/starts/ends), escaped wildcards and open filtered query
 - [x] Query history copy SQL and delete individual entries
+- [x] Create/drop index dialog and index DDL generation

@@ -417,3 +417,14 @@ Select a history entry first	Sélectionnez d’abord une entrée d’historique
 Copied SQL	SQL copié
 Deleted history entry	Entrée d’historique supprimée
 Delete selected history entry	Supprimer l’entrée d’historique sélectionnée
+Create Index	Créer un index
+New Index…	Nouvel index…
+Drop Index…	Supprimer l’index…
+Index name	Nom de l’index
+Unique	Unique
+Select at least one column	Sélectionnez au moins une colonne
+Executing…	Exécution…
+Index created	Index créé
+Index dropped	Index supprimé
+Drop index failed	Échec de la suppression de l’index
+Drop index	Supprimer l’index

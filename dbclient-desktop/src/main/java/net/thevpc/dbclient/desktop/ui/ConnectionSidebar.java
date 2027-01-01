@@ -640,6 +640,11 @@ public final class ConnectionSidebar extends JPanel {
                     new AlterTableDialog(frame, frame, session, tableNode.table).setVisible(true);
                 }
             });
+            addMenuItem(menu, "Create index…", DbIcons.Kind.KEY, () -> {
+                if (session != null) {
+                    new CreateIndexDialog(frame, frame, session, tableNode.table).setVisible(true);
+                }
+            });
             addMenuItem(menu, "Compare with…", DbIcons.Kind.ROWS, () -> {
                 if (session != null) {
                     new TableCompareDialog(frame, frame, session, tableNode.table).setVisible(true);

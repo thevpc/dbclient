@@ -417,3 +417,14 @@ Select a history entry first	اختر إدخال سجل أولاً
 Copied SQL	تم نسخ SQL
 Deleted history entry	تم حذف إدخال السجل
 Delete selected history entry	حذف إدخال السجل المحدد
+Create Index	إنشاء فهرس
+New Index…	فهرس جديد…
+Drop Index…	حذف الفهرس…
+Index name	اسم الفهرس
+Unique	فريد
+Select at least one column	اختر عموداً واحداً على الأقل
+Executing…	جارٍ التنفيذ…
+Index created	تم إنشاء الفهرس
+Index dropped	تم حذف الفهرس
+Drop index failed	فشل حذف الفهرس
+Drop index	حذف الفهرس

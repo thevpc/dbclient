@@ -34,6 +34,8 @@ import java.util.Locale;
 /** Table structure viewer with Columns / Indexes / Foreign Keys / Triggers / DDL tabs. */
 public final class TableStructureDialog extends JDialog {
     private final TableInfo table;
+    private final JdbcSession session;
+    private final DbShell shell;
     private final String ddl;
 
     public TableStructureDialog(Window owner, JdbcSession session, TableInfo table) {
@@ -43,6 +45,8 @@ public final class TableStructureDialog extends JDialog {
     public TableStructureDialog(Window owner, DbShell shell, JdbcSession session, TableInfo table) {
         super(owner, DbI18n.tr("Structure - ") + table.qualifiedName(), ModalityType.MODELESS);
         this.table = table;
+        this.session = session;
+        this.shell = shell;
         setLayout(new BorderLayout());
         JPanel content = new JPanel(new BorderLayout(0, 10));
         content.setBorder(new EmptyBorder(14, 16, 12, 16));
@@ -68,10 +72,11 @@ public final class TableStructureDialog extends JDialog {
                 new StructureModel(columns),
                 new String[]{"Name", "Type", "Size", "Nullable", "PK", "Auto", "Default", "Remarks"},
                 new int[]{150, 120, 60, 70, 55, 55, 140, 220}));
-        tabs.addTab(DbI18n.tr("Indexes"), structureTable(
+        JTable indexesTable = structureTable(
                 new IndexTableModel(indexes),
                 new String[]{"Name", "Unique", "Type", "Columns"},
-                new int[]{200, 60, 90, 420}));
+                new int[]{200, 60, 90, 420});
+        tabs.addTab(DbI18n.tr("Indexes"), indexesTable);
         tabs.addTab(DbI18n.tr("Foreign Keys"), structureTable(
                 new ForeignKeyTableModel(foreignKeys),
                 new String[]{"Name", "Columns", "References", "Update", "Delete"},
@@ -105,6 +110,33 @@ public final class TableStructureDialog extends JDialog {
         if (shell != null) {
             left.add(DbUi.button("Open DDL in Editor", DbIcons.Kind.QUERY, "Open DDL in SQL editor", () ->
                     shell.openSqlEditor(null, ddl, session)));
+            left.add(DbUi.smallButton("New Index…", DbIcons.Kind.PLUS, "Create an index on this table", () ->
+                    new CreateIndexDialog(shell instanceof java.awt.Window w ? w : javax.swing.SwingUtilities.getWindowAncestor(this),
+                            shell, session, table).setVisible(true)));
+            left.add(DbUi.smallButton("Drop Index…", DbIcons.Kind.DELETE, "Drop the selected index", () -> {
+                int row = indexesTable.getSelectedRow();
+                if (row < 0) {
+                    return;
+                }
+                IndexInfo idx = indexes.get(indexesTable.convertRowIndexToModel(row));
+                if (!DbUi.confirm(this, DbI18n.tr("Drop Index…"),
+                        DbI18n.tr("Drop index") + " '" + idx.name() + "'?")) {
+                    return;
+                }
+                String sql = SchemaDdlGenerator.dropIndexSql(session, table, idx.name());
+                try {
+                    var batch = session.executeScript(sql, 10, shell.config().queryTimeoutSeconds());
+                    if (!batch.success()) {
+                        throw new IllegalStateException(batch.error());
+                    }
+                    shell.status(DbI18n.tr("Index dropped") + ": " + idx.name());
+                    shell.refreshConnections();
+                    dispose();
+                    new TableStructureDialog(owner, shell, session, table).setVisible(true);
+                } catch (RuntimeException ex) {
+                    shell.showError(DbI18n.tr("Drop index failed"), ex.getMessage(), ex);
+                }
+            }));
         }
         footer.add(left, BorderLayout.WEST);
         JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));

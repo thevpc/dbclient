@@ -203,6 +203,41 @@ public final class SchemaDdlGenerator {
         return value != null && value.equalsIgnoreCase(schema);
     }
 
+
+    public static String createIndexSql(JdbcSession session, TableInfo table, String indexName,
+                                       List<String> columns, boolean unique) {
+        if (columns == null || columns.isEmpty()) {
+            throw new net.thevpc.dbclient.core.DbClientException("At least one index column is required");
+        }
+        String qualified = (table.schema() == null || table.schema().isBlank() ? ""
+                : session.quoteIdentifier(table.schema()) + ".")
+                + session.quoteIdentifier(table.name());
+        String name = indexName == null || indexName.isBlank()
+                ? "idx_" + table.name() + "_" + columns.get(0) : indexName.trim();
+        return "CREATE " + (unique ? "UNIQUE " : "") + "INDEX " + session.quoteIdentifier(name)
+                + " ON " + qualified + " ("
+                + columns.stream().map(session::quoteIdentifier).reduce((a, b) -> a + ", " + b).orElse("")
+                + ");\n";
+    }
+
+    public static String dropIndexSql(JdbcSession session, TableInfo table, String indexName) {
+        String dialect = session.dialect() == null ? "" : session.dialect().id();
+        String name = session.quoteIdentifier(indexName);
+        if (table != null && (dialect.equals("mysql") || dialect.equals("mariadb") || dialect.equals("sqlserver"))) {
+            String qualified = (table.schema() == null || table.schema().isBlank() ? ""
+                    : session.quoteIdentifier(table.schema()) + ".")
+                    + session.quoteIdentifier(table.name());
+            if (dialect.equals("sqlserver")) {
+                return "DROP INDEX " + name + " ON " + qualified + ";\n";
+            }
+            return "DROP INDEX " + name + " ON " + qualified + ";\n";
+        }
+        String qualified = table != null && table.schema() != null && !table.schema().isBlank()
+                ? session.quoteIdentifier(table.schema()) + "." + name
+                : name;
+        return "DROP INDEX " + qualified + ";\n";
+    }
+
     public static String dropObjectSql(JdbcSession session, String kind, String schema, String name) {
         String qualified = (schema == null || schema.isBlank() ? "" : session.quoteIdentifier(schema) + ".")
                 + session.quoteIdentifier(name);

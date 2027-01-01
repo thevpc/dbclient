@@ -1080,4 +1080,31 @@ class DbCoreTest {
         assertEquals(1, remaining.size());
         assertEquals("select 1", remaining.get(0).sql());
     }
+
+    @Test
+    void createAndDropIndexDdlExecute() throws Exception {
+        DbClientRegistry registry = new DbClientRegistry();
+        new CoreDbPlugin().init(new DbClientContext(registry, new DbConfig(null)));
+        DbDriverManager dm = new DbDriverManager(registry);
+        DbConnectionInfo info = new DbConnectionInfo("hidx", "H2 Index", "h2",
+                "jdbc:h2:mem:dbclient_index_ddl;DB_CLOSE_DELAY=-1", "sa", "", true, false, "blue");
+        try (JdbcSession session = JdbcSession.open(info, dm)) {
+            var setup = session.executeScript("create table indexed_t(id int primary key, a varchar(30), b int)", 10, 10);
+            assertTrue(setup.success(), setup::error);
+            TableInfo t = session.tables().stream().filter(x -> x.name().equalsIgnoreCase("INDEXED_T")).findFirst().orElseThrow();
+            String create = net.thevpc.dbclient.core.sql.SchemaDdlGenerator.createIndexSql(
+                    session, t, "idx_indexed_ab", List.of("A", "B"), true);
+            assertTrue(create.toUpperCase().contains("CREATE UNIQUE INDEX"));
+            var r = session.executeScript(create, 10, 10);
+            assertTrue(r.success(), r::error);
+            assertTrue(session.indexes(t).stream().anyMatch(i -> i.name().equalsIgnoreCase("idx_indexed_ab") && i.unique()));
+            String drop = net.thevpc.dbclient.core.sql.SchemaDdlGenerator.dropIndexSql(session, t, "idx_indexed_ab");
+            var d = session.executeScript(drop, 10, 10);
+            assertTrue(d.success(), d::error);
+            assertFalse(session.indexes(t).stream().anyMatch(i -> i.name().equalsIgnoreCase("idx_indexed_ab")));
+            String auto = net.thevpc.dbclient.core.sql.SchemaDdlGenerator.createIndexSql(
+                    session, t, "", List.of("A"), false);
+            assertTrue(auto.toUpperCase().contains("IDX_INDEXED_T_A"), auto);
+        }
+    }
 }
