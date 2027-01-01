@@ -411,3 +411,9 @@ Match	Übereinstimmung
 Open Filtered Query	Gefilterte Abfrage öffnen
 Open a query filtered to the selected value	Abfrage gefiltert auf den ausgewählten Wert öffnen
 Select a hit first	Wählen Sie zuerst einen Treffer aus
+Copy SQL	SQL kopieren
+Delete Entry	Eintrag löschen
+Select a history entry first	Wählen Sie zuerst einen Verlaufseintrag aus
+Copied SQL	SQL kopiert
+Deleted history entry	Verlaufseintrag gelöscht
+Delete selected history entry	Ausgewählten Verlaufseintrag löschen

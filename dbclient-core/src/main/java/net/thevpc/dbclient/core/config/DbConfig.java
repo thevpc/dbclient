@@ -786,6 +786,20 @@ public final class DbConfig {
         save();
     }
 
+    public synchronized void removeHistoryEntry(DbQueryHistoryEntry entry) {
+        if (entry == null) {
+            return;
+        }
+        List<DbQueryHistoryEntry> list = new ArrayList<>(history());
+        boolean removed = list.removeIf(e -> java.util.Objects.equals(e.sql(), entry.sql())
+                && java.util.Objects.equals(e.connectionName(), entry.connectionName())
+                && java.util.Objects.equals(e.timestamp(), entry.timestamp()));
+        if (removed) {
+            writeHistory(list);
+            save();
+        }
+    }
+
     public synchronized void clearHistory() {
         for (String key : new ArrayList<>(props.stringPropertyNames())) {
             if (key.startsWith("history.")) {

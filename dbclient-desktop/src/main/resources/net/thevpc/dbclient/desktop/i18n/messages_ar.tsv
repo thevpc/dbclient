@@ -411,3 +411,9 @@ Match	المطابقة
 Open Filtered Query	فتح الاستعلام المفلتر
 Open a query filtered to the selected value	فتح استعلام مفلتر على القيمة المحددة
 Select a hit first	اختر نتيجة أولاً
+Copy SQL	نسخ SQL
+Delete Entry	حذف الإدخال
+Select a history entry first	اختر إدخال سجل أولاً
+Copied SQL	تم نسخ SQL
+Deleted history entry	تم حذف إدخال السجل
+Delete selected history entry	حذف إدخال السجل المحدد

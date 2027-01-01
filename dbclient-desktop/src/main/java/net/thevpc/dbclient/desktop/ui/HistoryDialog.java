@@ -23,6 +23,8 @@ import java.awt.Font;
 import java.awt.Window;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.awt.Toolkit;
+import java.awt.datatransfer.StringSelection;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -112,9 +114,13 @@ public final class HistoryDialog extends JDialog {
                 reload();
             }
         });
+        JButton copy = DbUi.button("Copy SQL", DbIcons.Kind.COPY, "Copy selected SQL to clipboard", this::copySelected);
+        JButton delete = DbUi.button("Delete Entry", DbIcons.Kind.DELETE, "Delete selected history entry", this::deleteSelected);
         JButton open = DbUi.accent(DbUi.button("Open in Editor", DbIcons.Kind.QUERY, "Open selected query", this::openSelected));
         JButton close = DbUi.button("Close", null, null, this::dispose);
         buttons.add(clear);
+        buttons.add(delete);
+        buttons.add(copy);
         buttons.add(open);
         buttons.add(close);
         footer.add(buttons, BorderLayout.EAST);
@@ -138,6 +144,35 @@ public final class HistoryDialog extends JDialog {
         }
         model.setEntries(list);
         info.setText(list.size() + " entr" + (list.size() == 1 ? "y" : "ies"));
+    }
+
+    private DbQueryHistoryEntry selectedEntry() {
+        int row = table.getSelectedRow();
+        if (row < 0) {
+            return null;
+        }
+        return model.entries.get(table.convertRowIndexToModel(row));
+    }
+
+    private void copySelected() {
+        DbQueryHistoryEntry entry = selectedEntry();
+        if (entry == null) {
+            info.setText(DbI18n.tr("Select a history entry first"));
+            return;
+        }
+        Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(entry.sql()), null);
+        info.setText(DbI18n.tr("Copied SQL"));
+    }
+
+    private void deleteSelected() {
+        DbQueryHistoryEntry entry = selectedEntry();
+        if (entry == null) {
+            info.setText(DbI18n.tr("Select a history entry first"));
+            return;
+        }
+        kernel.config().removeHistoryEntry(entry);
+        reload();
+        info.setText(DbI18n.tr("Deleted history entry"));
     }
 
     private void openSelected() {

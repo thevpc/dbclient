@@ -411,3 +411,9 @@ Match	Overeenkomst
 Open Filtered Query	Gefilterde query openen
 Open a query filtered to the selected value	Open een query gefilterd op de geselecteerde waarde
 Select a hit first	Selecteer eerst een treffer
+Copy SQL	SQL kopiëren
+Delete Entry	Item verwijderen
+Select a history entry first	Selecteer eerst een geschiedenisitem
+Copied SQL	SQL gekopieerd
+Deleted history entry	Geschiedenisitem verwijderd
+Delete selected history entry	Geselecteerd geschiedenisitem verwijderen

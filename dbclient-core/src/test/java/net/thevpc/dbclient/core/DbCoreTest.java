@@ -1065,4 +1065,19 @@ class DbCoreTest {
             assertTrue(filtered.size() >= 3);
         }
     }
+
+    @Test
+    void removeSingleHistoryEntryKeepsOtherHistory() throws Exception {
+        Path file = Files.createTempDirectory("dbclient-hist-").resolve("dbclient.properties");
+        DbConfig cfg = new DbConfig(file);
+        var first = new DbQueryHistoryEntry("H2", "select 1", java.time.Instant.ofEpochMilli(1000), 5, true);
+        var second = new DbQueryHistoryEntry("H2", "select 2", java.time.Instant.ofEpochMilli(2000), 6, true);
+        cfg.addHistory(first);
+        cfg.addHistory(second);
+        assertEquals(2, cfg.history().size());
+        cfg.removeHistoryEntry(second);
+        List<DbQueryHistoryEntry> remaining = new DbConfig(file).history();
+        assertEquals(1, remaining.size());
+        assertEquals("select 1", remaining.get(0).sql());
+    }
 }

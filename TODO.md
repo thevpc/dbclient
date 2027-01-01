@@ -96,3 +96,4 @@ Legend: `[ ]` pending, `[~]` partial, `[x]` done.
 - [x] Schema comparison across connections (missing/extra objects, column type/nullability/PK/default diffs)
 - [x] Saved named filter presets with management dialog
 - [x] Data search match modes (contains/exact/starts/ends), escaped wildcards and open filtered query
+- [x] Query history copy SQL and delete individual entries

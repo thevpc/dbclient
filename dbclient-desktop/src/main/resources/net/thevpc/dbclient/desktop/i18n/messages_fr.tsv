@@ -411,3 +411,9 @@ Match	Correspondance
 Open Filtered Query	Ouvrir la requête filtrée
 Open a query filtered to the selected value	Ouvrir une requête filtrée sur la valeur sélectionnée
 Select a hit first	Sélectionnez d’abord un résultat
+Copy SQL	Copier le SQL
+Delete Entry	Supprimer l’entrée
+Select a history entry first	Sélectionnez d’abord une entrée d’historique
+Copied SQL	SQL copié
+Deleted history entry	Entrée d’historique supprimée
+Delete selected history entry	Supprimer l’entrée d’historique sélectionnée
