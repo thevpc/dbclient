@@ -2,6 +2,11 @@ package net.thevpc.dbclient.core.spi;
 
 import net.thevpc.dbclient.core.session.QueryResultSet;
 import net.thevpc.dbclient.core.session.ResultColumn;
+import net.thevpc.nuts.elem.NArrayElementBuilder;
+import net.thevpc.nuts.elem.NElement;
+import net.thevpc.nuts.elem.NElementFormatter;
+import net.thevpc.nuts.elem.NElementWriter;
+import net.thevpc.nuts.elem.NObjectElementBuilder;
 
 import java.io.BufferedWriter;
 import java.io.IOException;
@@ -20,7 +25,7 @@ public final class ResultExporters {
     public static List<DbResultExporter> builtins() {
         return List.of(new CsvExporter("csv", "CSV (comma separated)", "csv", ","),
                 new CsvExporter("tsv", "TSV (tab separated)", "tsv", "\t"),
-                new JsonExporter(), new SqlInsertExporter());
+                new JsonExporter(), new XmlExporter(), new TsonExporter(), new SqlInsertExporter());
     }
 
     private static final class CsvExporter implements DbResultExporter {
@@ -58,22 +63,33 @@ public final class ResultExporters {
 
         @Override
         public void export(QueryResultSet result, Path target) throws IOException {
+            export(result, target, java.util.Map.of());
+        }
+
+        @Override
+        public void export(QueryResultSet result, Path target, java.util.Map<String, Object> options) throws IOException {
+            String separator = options != null && options.get("delimiter") instanceof String d && !d.isEmpty()
+                    ? d : sep;
+            boolean includeHeader = !(options != null && options.get("includeHeader") instanceof Boolean b && !b);
+            String nullText = options != null && options.get("nullText") instanceof String nt ? nt : "";
             try (BufferedWriter w = Files.newBufferedWriter(target, StandardCharsets.UTF_8)) {
                 List<ResultColumn> cols = result.columns();
-                for (int c = 0; c < cols.size(); c++) {
-                    if (c > 0) {
-                        w.write(sep);
+                if (includeHeader) {
+                    for (int c = 0; c < cols.size(); c++) {
+                        if (c > 0) {
+                            w.write(separator);
+                        }
+                        w.write(csv(cols.get(c).label(), separator));
                     }
-                    w.write(csv(cols.get(c).label(), sep));
+                    w.write("\n");
                 }
-                w.write("\n");
                 for (Object[] row : result.rows()) {
                     for (int c = 0; c < cols.size(); c++) {
                         if (c > 0) {
-                            w.write(sep);
+                            w.write(separator);
                         }
                         Object v = c < row.length ? row[c] : null;
-                        w.write(csv(valueText(v), sep));
+                        w.write(csv(v == null ? nullText : valueText(v), separator));
                     }
                     w.write("\n");
                 }
@@ -134,6 +150,150 @@ public final class ResultExporters {
             }
             sb.append("]\n");
             Files.writeString(target, sb.toString(), StandardCharsets.UTF_8);
+        }
+    }
+
+    private static final class XmlExporter implements DbResultExporter {
+        @Override
+        public String id() {
+            return "xml";
+        }
+
+        @Override
+        public String label() {
+            return "XML";
+        }
+
+        @Override
+        public String fileExtension() {
+            return "xml";
+        }
+
+        @Override
+        public int order() {
+            return 35;
+        }
+
+        @Override
+        public void export(QueryResultSet result, Path target) throws IOException {
+            List<ResultColumn> cols = result.columns();
+            StringBuilder sb = new StringBuilder();
+            sb.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<result>\n");
+            for (Object[] row : result.rows()) {
+                sb.append("  <row>\n");
+                for (int c = 0; c < cols.size(); c++) {
+                    String tag = xmlName(cols.get(c).name());
+                    Object v = c < row.length ? row[c] : null;
+                    sb.append("    <").append(tag).append('>');
+                    if (v != null) {
+                        sb.append(xml(valueText(v)));
+                    }
+                    sb.append("</").append(tag).append(">\n");
+                }
+                sb.append("  </row>\n");
+            }
+            sb.append("</result>\n");
+            Files.writeString(target, sb.toString(), StandardCharsets.UTF_8);
+        }
+
+        private static String xmlName(String s) {
+            if (s == null || s.isBlank()) {
+                return "column";
+            }
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < s.length(); i++) {
+                char c = s.charAt(i);
+                boolean ok = Character.isLetterOrDigit(c) || c == '_' || c == '-' || c == '.';
+                if (i == 0 && !(Character.isLetter(c) || c == '_')) {
+                    sb.append('_');
+                }
+                sb.append(ok ? c : '_');
+            }
+            return sb.toString();
+        }
+
+        private static String xml(String s) {
+            return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+                    .replace("\"", "&quot;");
+        }
+    }
+
+    private static final class TsonExporter implements DbResultExporter {
+        @Override
+        public String id() {
+            return "tson";
+        }
+
+        @Override
+        public String label() {
+            return "TSON (Nuts structured object notation)";
+        }
+
+        @Override
+        public String fileExtension() {
+            return "tson";
+        }
+
+        @Override
+        public int order() {
+            return 36;
+        }
+
+        @Override
+        public void export(QueryResultSet result, Path target) throws IOException {
+            NArrayElementBuilder cols = NElement.ofArrayBuilder();
+            NArrayElementBuilder types = NElement.ofArrayBuilder();
+            for (ResultColumn c : result.columns()) {
+                cols.add(NElement.ofString(c.label()));
+                types.add(NElement.ofString(c.displayType()));
+            }
+            NArrayElementBuilder rows = NElement.ofArrayBuilder();
+            for (Object[] row : result.rows()) {
+                NArrayElementBuilder rowEl = NElement.ofArrayBuilder();
+                for (int c = 0; c < result.columnCount(); c++) {
+                    Object v = c < row.length ? row[c] : null;
+                    rowEl.add(tsonValue(v));
+                }
+                rows.add(rowEl.build());
+            }
+            NObjectElementBuilder root = NElement.ofObjectBuilder()
+                    .set("columns", cols.build())
+                    .set("types", types.build())
+                    .set("rowCount", NElement.ofLong(result.rowCount()))
+                    .set("truncated", NElement.ofBoolean(result.truncated()))
+                    .set("rows", rows.build());
+            String text = NElementWriter.ofTson()
+                    .formatter(NElementFormatter.ofPretty())
+                    .formatPlain(root.build());
+            Files.writeString(target, text, StandardCharsets.UTF_8);
+        }
+
+        private static NElement tsonValue(Object v) {
+            if (v == null) {
+                return NElement.ofNull();
+            }
+            if (v instanceof Number n) {
+                return NElement.of(n);
+            }
+            if (v instanceof Boolean b) {
+                return NElement.ofBoolean(b);
+            }
+            if (v instanceof byte[] bytes) {
+                return NElement.ofString(Base64.getEncoder().encodeToString(bytes));
+            }
+            if (v instanceof java.sql.Timestamp ts) {
+                return NElement.ofString(ts.toLocalDateTime().toString().replace('T', ' '));
+            }
+            if (v instanceof java.sql.Date d) {
+                return NElement.ofString(d.toLocalDate().toString());
+            }
+            if (v instanceof java.sql.Time t) {
+                return NElement.ofString(t.toLocalTime().toString());
+            }
+            if (v instanceof TemporalAccessor) {
+                return NElement.ofString(v.toString());
+            }
+            return NElement.ofString(String.valueOf(v));
         }
     }
 

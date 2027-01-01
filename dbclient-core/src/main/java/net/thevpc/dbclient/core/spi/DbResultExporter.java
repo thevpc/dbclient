@@ -17,4 +17,9 @@ public interface DbResultExporter extends DbIdentified, DbOrdered {
     String fileExtension();
 
     void export(QueryResultSet result, Path target) throws IOException;
+
+    /** Export with optional format-specific options (delimiter, includeHeader, nullText, ...). */
+    default void export(QueryResultSet result, Path target, java.util.Map<String, Object> options) throws IOException {
+        export(result, target);
+    }
 }
