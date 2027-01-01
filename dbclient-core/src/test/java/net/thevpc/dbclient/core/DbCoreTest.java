@@ -909,4 +909,61 @@ class DbCoreTest {
             assertTrue(ddl.contains("-- dbclient schema DDL (PUBLIC)"));
         }
     }
+
+    @Test
+    void xmlImportSupportsPreviewAndColumnMapping() throws Exception {
+        DbClientRegistry registry = new DbClientRegistry();
+        new CoreDbPlugin().init(new DbClientContext(registry, new DbConfig(null)));
+        DbDriverManager dm = new DbDriverManager(registry);
+        DbConnectionInfo info = new DbConnectionInfo("hxmlmap", "H2 XML Map", "h2",
+                "jdbc:h2:mem:dbclient_xml_map;DB_CLOSE_DELAY=-1", "sa", "", true, false, "blue");
+        Path xml = Files.createTempFile("dbclient-xml-map-", ".xml");
+        Files.writeString(xml, """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <result>
+                  <row><name>Ada</name><id>1</id><extra>x</extra></row>
+                  <row><name>Linus</name><id>2</id><extra>y</extra></row>
+                </result>
+                """);
+        Path records = Files.createTempFile("dbclient-xml-records-", ".xml");
+        Files.writeString(records, """
+                <items>
+                  <item><name>Grace</name><id>3</id></item>
+                  <item><name>Alan</name><id>4</id></item>
+                </items>
+                """);
+        try (JdbcSession session = JdbcSession.open(info, dm)) {
+            var setup = session.executeScript("create table xml_people(person_name varchar(40), person_id int)", 10, 10);
+            assertTrue(setup.success(), setup::error);
+            var importer = new net.thevpc.dbclient.core.spi.XmlTableImporter();
+            var preview = importer.preview(xml, false, Map.of(), 10);
+            assertNotNull(preview);
+            assertEquals(List.of("name", "id", "extra"), preview.sourceColumns());
+            assertEquals(2, preview.rows().size());
+            assertEquals("Ada", preview.rows().get(0).get(0));
+            Map<String, Object> opts = new java.util.HashMap<>();
+            Map<Integer, String> mapping = new java.util.LinkedHashMap<>();
+            mapping.put(0, "person_name");
+            mapping.put(1, "person_id");
+            opts.put("columnMapping", mapping);
+            assertEquals(2, importer.importFile(session, "PUBLIC.XML_PEOPLE", xml, false, opts));
+            var rpreview = importer.preview(records, false, Map.of(), 10);
+            assertNotNull(rpreview);
+            assertEquals(2, rpreview.rows().size());
+            assertEquals(2, importer.importFile(session, "PUBLIC.XML_PEOPLE", records, false, opts));
+            var q = session.executeScript("select person_id, person_name from xml_people order by person_id", 10, 10);
+            assertTrue(q.success(), q::error);
+            assertEquals(4, q.lastResult().rowCount());
+            assertEquals("Ada", q.lastResult().value(0, 1));
+            assertEquals("Grace", q.lastResult().value(2, 1));
+            var registered = foundXmlImporter(registry);
+            assertNotNull(registered);
+        }
+    }
+
+    private static net.thevpc.dbclient.core.spi.DbTableImporter foundXmlImporter(
+            net.thevpc.dbclient.core.plugin.DbClientRegistry registry) {
+        return registry.extensions(net.thevpc.dbclient.core.spi.DbTableImporter.class).stream()
+                .filter(i -> i.id().equals("xml")).findFirst().orElse(null);
+    }
 }

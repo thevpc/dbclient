@@ -90,3 +90,4 @@ Legend: `[ ]` pending, `[~]` partial, `[x]` done.
 - [x] Table data comparison across tables/connections (added/removed/changed diff result)
 - [x] JSON/TSON import preview and column mapping
 - [x] Export full schema DDL script (tables, views, sequences, routines, triggers)
+- [x] XML import preview, mapping and generic row/record layout support

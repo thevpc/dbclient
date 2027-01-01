@@ -8,6 +8,7 @@ import net.thevpc.dbclient.core.spi.DbTableImporter;
 import net.thevpc.dbclient.core.spi.JsonTableImporter;
 import net.thevpc.dbclient.core.spi.TsonTableImporter;
 import net.thevpc.dbclient.core.spi.ResultExporters;
+import net.thevpc.dbclient.core.spi.XmlTableImporter;
 
 import java.util.List;
 
@@ -45,6 +46,7 @@ public final class CoreDbPlugin implements DbClientPlugin {
         r.register(DbTableImporter.class, new CsvTableImporter());
         r.register(DbTableImporter.class, new JsonTableImporter());
         r.register(DbTableImporter.class, new TsonTableImporter());
+        r.register(DbTableImporter.class, new XmlTableImporter());
     }
 
     public static List<DbDriverProvider> builtinDrivers() {
