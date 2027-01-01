@@ -603,6 +603,12 @@ public final class ConnectionSidebar extends JPanel {
                         new SchemaCompareDialog(frame, frame, s).setVisible(true);
                     }
                 });
+                addMenuItem(menu, "ER Diagram…", DbIcons.Kind.VIEW, () -> {
+                    JdbcSession s = frame.sessions().get(info.id());
+                    if (s != null) {
+                        new ErDiagramDialog(frame, frame, s).setVisible(true);
+                    }
+                });
                 addMenuItem(menu, "Refresh schema", DbIcons.Kind.REFRESH, this::refresh);
             }
             menu.addSeparator();

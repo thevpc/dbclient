@@ -456,3 +456,18 @@ Primary key values cannot be NULL.	Primärschlüsselwerte dürfen nicht NULL sei
 Delete %d selected row(s) from %s?	%d ausgewählte Zeile(n) aus %s löschen?
 Deleted %d row(s) from %s	%d Zeile(n) aus %s gelöscht
 Delete rows failed	Zeilen löschen fehlgeschlagen
+ER Diagram	ER-Diagramm
+ER Diagram…	ER-Diagramm…
+Zoom In	Vergrößern
+Zoom Out	Verkleinern
+Reset	Zurücksetzen
+Export PNG…	PNG exportieren…
+Tables and relationships	Tabellen und Beziehungen
+Loading diagram…	Diagramm wird geladen…
+No active connection	Keine aktive Verbindung
+ER diagram failed: 	ER-Diagramm fehlgeschlagen: 
+Nothing to export	Nichts zu exportieren
+Diagram saved to 	Diagramm gespeichert unter 
+Export ER diagram failed: 	Export des ER-Diagramms fehlgeschlagen: 
+tables	Tabellen
+relationships	Beziehungen

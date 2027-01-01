@@ -456,3 +456,18 @@ Primary key values cannot be NULL.	لا يمكن أن تكون قيم المفت
 Delete %d selected row(s) from %s?	حذف %d صف (صفوف) محددة من %s؟
 Deleted %d row(s) from %s	تم حذف %d صف (صفوف) من %s
 Delete rows failed	فشل حذف الصفوف
+ER Diagram	مخطط العلاقات
+ER Diagram…	مخطط العلاقات…
+Zoom In	تكبير
+Zoom Out	تصغير
+Reset	إعادة تعيين
+Export PNG…	تصدير PNG…
+Tables and relationships	الجداول والعلاقات
+Loading diagram…	جارٍ تحميل المخطط…
+No active connection	لا يوجد اتصال نشط
+ER diagram failed: 	فشل مخطط العلاقات: 
+Nothing to export	لا شيء للتصدير
+Diagram saved to 	تم حفظ المخطط في 
+Export ER diagram failed: 	فشل تصدير مخطط العلاقات: 
+tables	جداول
+relationships	علاقات

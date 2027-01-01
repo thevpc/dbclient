@@ -456,3 +456,18 @@ Primary key values cannot be NULL.	Les valeurs de clé primaire ne peuvent pas �
 Delete %d selected row(s) from %s?	Supprimer %d ligne(s) sélectionnée(s) de %s ?
 Deleted %d row(s) from %s	%d ligne(s) supprimée(s) de %s
 Delete rows failed	Échec de la suppression des lignes
+ER Diagram	Diagramme ER
+ER Diagram…	Diagramme ER…
+Zoom In	Zoom avant
+Zoom Out	Zoom arrière
+Reset	Réinitialiser
+Export PNG…	Exporter PNG…
+Tables and relationships	Tables et relations
+Loading diagram…	Chargement du diagramme…
+No active connection	Aucune connexion active
+ER diagram failed: 	Échec du diagramme ER : 
+Nothing to export	Rien à exporter
+Diagram saved to 	Diagramme enregistré dans 
+Export ER diagram failed: 	Échec de l’export du diagramme ER : 
+tables	tables
+relationships	relations

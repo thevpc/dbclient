@@ -456,3 +456,18 @@ Primary key values cannot be NULL.	Primaire-sleutelwaarden mogen niet NULL zijn.
 Delete %d selected row(s) from %s?	%d geselecteerde rij(en) verwijderen uit %s?
 Deleted %d row(s) from %s	%d rij(en) verwijderd uit %s
 Delete rows failed	Rijen verwijderen mislukt
+ER Diagram	ER-diagram
+ER Diagram…	ER-diagram…
+Zoom In	Inzoomen
+Zoom Out	Uitzoomen
+Reset	Herstellen
+Export PNG…	PNG exporteren…
+Tables and relationships	Tabellen en relaties
+Loading diagram…	Diagram laden…
+No active connection	Geen actieve verbinding
+ER diagram failed: 	ER-diagram mislukt: 
+Nothing to export	Niets te exporteren
+Diagram saved to 	Diagram opgeslagen in 
+Export ER diagram failed: 	Export van ER-diagram mislukt: 
+tables	tabellen
+relationships	relaties
