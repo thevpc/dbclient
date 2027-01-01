@@ -12,7 +12,6 @@ import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import javax.crypto.SecretKey;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Base64;
@@ -28,7 +27,7 @@ import java.util.Set;
 public final class DbConfig {
     public static final int MAX_HISTORY = 100;
     private final Path file;
-    private final SecretKey secretKey;
+    private final Path secretKeyFile;
     private final Properties props = new Properties();
 
     public DbConfig() {
@@ -37,7 +36,7 @@ public final class DbConfig {
 
     public DbConfig(Path file) {
         this.file = file;
-        this.secretKey = DbSecretStore.keyFor(file == null ? null : file.resolveSibling(file.getFileName() + ".key"));
+        this.secretKeyFile = file == null ? null : file.resolveSibling(file.getFileName() + ".key");
         if (file != null && Files.isRegularFile(file)) {
             try (InputStream in = Files.newInputStream(file)) {
                 props.load(in);
@@ -116,7 +115,7 @@ public final class DbConfig {
     public String theme() {
         String v = get("ui.theme", "system").trim().toLowerCase(java.util.Locale.ROOT);
         return switch (v) {
-            case "light", "dark" -> v;
+            case "light", "dark", "contrast" -> v;
             default -> "system";
         };
     }
@@ -127,10 +126,45 @@ public final class DbConfig {
         } else {
             String v = value.trim().toLowerCase(java.util.Locale.ROOT);
             set("ui.theme", switch (v) {
-                case "light", "dark" -> v;
+                case "light", "dark", "contrast" -> v;
                 default -> "system";
             });
         }
+    }
+
+    public String resultLayout() {
+        String v = get("ui.resultLayout", "bottom").trim().toLowerCase(java.util.Locale.ROOT);
+        return switch (v) {
+            case "right", "tabs" -> v;
+            default -> "bottom";
+        };
+    }
+
+    public void resultLayout(String value) {
+        String v = value == null ? "bottom" : value.trim().toLowerCase(java.util.Locale.ROOT);
+        set("ui.resultLayout", switch (v) {
+            case "right", "tabs" -> v;
+            default -> "bottom";
+        });
+    }
+
+    public String locale() {
+        String v = get("ui.locale", "en").trim().toLowerCase(java.util.Locale.ROOT);
+        if (v.startsWith("fr")) return "fr";
+        if (v.startsWith("de")) return "de";
+        if (v.startsWith("nl")) return "nl";
+        if (v.startsWith("ar")) return "ar";
+        return "en";
+    }
+
+    public void locale(String value) {
+        String v = value == null ? "en" : value.trim().toLowerCase(java.util.Locale.ROOT);
+        if (v.startsWith("fr")) v = "fr";
+        else if (v.startsWith("de")) v = "de";
+        else if (v.startsWith("nl")) v = "nl";
+        else if (v.startsWith("ar")) v = "ar";
+        else v = "en";
+        set("ui.locale", v);
     }
 
     public float uiScale() {
@@ -143,6 +177,22 @@ public final class DbConfig {
 
     public void uiScale(float value) {
         set("ui.scale", value <= 0 ? "0" : String.format(java.util.Locale.ROOT, "%.2f", Math.max(0.75f, Math.min(3f, value))));
+    }
+
+    public boolean connectionPooling() {
+        return getBoolean("connections.pooling", false);
+    }
+
+    public void connectionPooling(boolean value) {
+        setBoolean("connections.pooling", value);
+    }
+
+    public int connectionPoolSize() {
+        return clamp(getInt("connections.poolSize", 4), 1, 64);
+    }
+
+    public void connectionPoolSize(int value) {
+        setInt("connections.poolSize", clamp(value, 1, 64));
     }
 
     public int editorFontSize() {
@@ -201,6 +251,158 @@ public final class DbConfig {
         setInt("query.timeoutSeconds", clamp(value, 0, 3600));
     }
 
+    public boolean restoreConnections() {
+        return getBoolean("ui.restoreConnections", true);
+    }
+
+    public void restoreConnections(boolean value) {
+        setBoolean("ui.restoreConnections", value);
+    }
+
+    public synchronized List<String> openConnectionIds() {
+        List<String> out = new ArrayList<>();
+        for (String s : props.getProperty("workspace.openConnections", "").split("[,;\\n]+")) {
+            if (!s.isBlank()) {
+                out.add(s.trim());
+            }
+        }
+        return out;
+    }
+
+    public synchronized void saveOpenConnectionIds(List<String> ids) {
+        props.setProperty("workspace.openConnections", ids == null ? "" : String.join(",", ids));
+        save();
+    }
+
+    public boolean confirmDestructive() {
+        return getBoolean("security.confirmDestructive", true);
+    }
+
+    public void confirmDestructive(boolean value) {
+        setBoolean("security.confirmDestructive", value);
+    }
+
+    public boolean restoreTabs() {
+        return getBoolean("ui.restoreTabs", true);
+    }
+
+    public void restoreTabs(boolean value) {
+        setBoolean("ui.restoreTabs", value);
+    }
+
+    public record OpenTab(String title, String sql, String filePath, String connectionId) {
+    }
+
+    public synchronized void saveOpenTabs(List<OpenTab> tabs) {
+        for (String key : new ArrayList<>(props.stringPropertyNames())) {
+            if (key.startsWith("workspace.tab.")) {
+                props.remove(key);
+            }
+        }
+        List<OpenTab> list = tabs == null ? List.of() : tabs;
+        props.setProperty("workspace.tab.count", Integer.toString(list.size()));
+        for (int i = 0; i < list.size(); i++) {
+            OpenTab t = list.get(i);
+            String p = "workspace.tab." + i + ".";
+            props.setProperty(p + "title", encodeString(t.title()));
+            props.setProperty(p + "sql", encodeString(t.sql()));
+            props.setProperty(p + "path", encodeString(t.filePath()));
+            props.setProperty(p + "connection", encodeString(t.connectionId()));
+        }
+        save();
+    }
+
+    public synchronized List<OpenTab> loadOpenTabs() {
+        int count = getInt("workspace.tab.count", 0);
+        List<OpenTab> out = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            String p = "workspace.tab." + i + ".";
+            if (!props.containsKey(p + "sql") && !props.containsKey(p + "title")) {
+                continue;
+            }
+            out.add(new OpenTab(
+                    decodeString(props.getProperty(p + "title", "")),
+                    decodeString(props.getProperty(p + "sql", "")),
+                    decodeString(props.getProperty(p + "path", "")),
+                    decodeString(props.getProperty(p + "connection", ""))
+            ));
+        }
+        return out;
+    }
+
+
+    public record ScheduledTask(String id, String name, String connectionId, String sql,
+                                int intervalSeconds, boolean enabled) {
+    }
+
+    public synchronized List<ScheduledTask> scheduledTasks() {
+        int count = getInt("schedule.count", 0);
+        List<ScheduledTask> out = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            String p = "schedule." + i + ".";
+            String id = decodeString(props.getProperty(p + "id", ""));
+            String sql = decodeString(props.getProperty(p + "sql", ""));
+            if (id.isBlank() && sql.isBlank()) {
+                continue;
+            }
+            int interval = getInt(p + "interval", 60);
+            out.add(new ScheduledTask(
+                    id.isBlank() ? "task-" + (i + 1) : id,
+                    decodeString(props.getProperty(p + "name", "")),
+                    decodeString(props.getProperty(p + "connection", "")),
+                    sql,
+                    Math.max(1, interval),
+                    Boolean.parseBoolean(props.getProperty(p + "enabled", "true"))));
+        }
+        return out;
+    }
+
+    public synchronized void saveScheduledTasks(List<ScheduledTask> tasks) {
+        for (String key : new ArrayList<>(props.stringPropertyNames())) {
+            if (key.startsWith("schedule.")) {
+                props.remove(key);
+            }
+        }
+        List<ScheduledTask> list = tasks == null ? List.of() : tasks;
+        props.setProperty("schedule.count", Integer.toString(list.size()));
+        for (int i = 0; i < list.size(); i++) {
+            ScheduledTask t = list.get(i);
+            String p = "schedule." + i + ".";
+            props.setProperty(p + "id", encodeString(t.id() == null ? "" : t.id()));
+            props.setProperty(p + "name", encodeString(t.name() == null ? "" : t.name()));
+            props.setProperty(p + "connection", encodeString(t.connectionId() == null ? "" : t.connectionId()));
+            props.setProperty(p + "sql", encodeString(t.sql() == null ? "" : t.sql()));
+            props.setProperty(p + "interval", Integer.toString(Math.max(1, t.intervalSeconds())));
+            props.setProperty(p + "enabled", Boolean.toString(t.enabled()));
+        }
+        save();
+    }
+
+    public synchronized void saveScheduledTask(ScheduledTask task) {
+        if (task == null) {
+            return;
+        }
+        List<ScheduledTask> list = new ArrayList<>(scheduledTasks());
+        boolean replaced = false;
+        for (int i = 0; i < list.size(); i++) {
+            if (list.get(i).id().equals(task.id())) {
+                list.set(i, task);
+                replaced = true;
+                break;
+            }
+        }
+        if (!replaced) {
+            list.add(task);
+        }
+        saveScheduledTasks(list);
+    }
+
+    public synchronized void removeScheduledTask(String id) {
+        List<ScheduledTask> list = new ArrayList<>(scheduledTasks());
+        list.removeIf(t -> t.id().equals(id));
+        saveScheduledTasks(list);
+    }
+
     public String windowState() {
         return get("ui.windowState", "");
     }
@@ -225,6 +427,108 @@ public final class DbConfig {
         if (value != null && !value.isBlank()) {
             set("ui.lastDirectory", value);
         }
+    }
+
+    public synchronized List<String> recentFilters() {
+        List<String> out = new ArrayList<>();
+        for (String encoded : props.getProperty("filters.recent", "").split("\n")) {
+            if (!encoded.isBlank()) {
+                String f = decodeString(encoded);
+                if (!f.isEmpty() && !out.contains(f)) {
+                    out.add(f);
+                }
+            }
+        }
+        return out;
+    }
+
+    public synchronized void addRecentFilter(String filter) {
+        if (filter == null || filter.isBlank()) {
+            return;
+        }
+        String f = filter.trim();
+        List<String> list = new ArrayList<>(recentFilters());
+        list.remove(f);
+        list.add(0, f);
+        if (list.size() > 15) {
+            list = new ArrayList<>(list.subList(0, 15));
+        }
+        List<String> encoded = new ArrayList<>();
+        for (String item : list) {
+            encoded.add(encodeString(item));
+        }
+        props.setProperty("filters.recent", String.join("\n", encoded));
+        save();
+    }
+
+    public synchronized void clearRecentFilters() {
+        props.remove("filters.recent");
+        save();
+    }
+
+    public record SqlBookmark(String name, String sql) {
+    }
+
+    public synchronized List<SqlBookmark> sqlBookmarks() {
+        int count = getInt("sqlbookmarks.count", 0);
+        List<SqlBookmark> out = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            String name = decodeString(props.getProperty("sqlbookmarks." + i + ".name", ""));
+            String sql = decodeString(props.getProperty("sqlbookmarks." + i + ".sql", ""));
+            if (!name.isBlank() && !sql.isBlank()) {
+                out.add(new SqlBookmark(name, sql));
+            }
+        }
+        return out;
+    }
+
+    public synchronized void addSqlBookmark(String name, String sql) {
+        if (name == null || name.isBlank() || sql == null || sql.isBlank()) {
+            return;
+        }
+        List<SqlBookmark> list = new ArrayList<>();
+        list.add(new SqlBookmark(name.trim(), sql));
+        for (SqlBookmark b : sqlBookmarks()) {
+            if (!b.name().equalsIgnoreCase(name.trim())) {
+                list.add(b);
+            }
+        }
+        List<String> keys = new ArrayList<>(props.stringPropertyNames());
+        for (String key : keys) {
+            if (key.startsWith("sqlbookmarks.")) {
+                props.remove(key);
+            }
+        }
+        props.setProperty("sqlbookmarks.count", Integer.toString(list.size()));
+        for (int i = 0; i < list.size(); i++) {
+            props.setProperty("sqlbookmarks." + i + ".name", encodeString(list.get(i).name()));
+            props.setProperty("sqlbookmarks." + i + ".sql", encodeString(list.get(i).sql()));
+        }
+        save();
+    }
+
+    public synchronized void removeSqlBookmark(String name) {
+        if (name == null) {
+            return;
+        }
+        List<SqlBookmark> list = new ArrayList<>();
+        for (SqlBookmark b : sqlBookmarks()) {
+            if (!b.name().equalsIgnoreCase(name)) {
+                list.add(b);
+            }
+        }
+        List<String> keys = new ArrayList<>(props.stringPropertyNames());
+        for (String key : keys) {
+            if (key.startsWith("sqlbookmarks.")) {
+                props.remove(key);
+            }
+        }
+        props.setProperty("sqlbookmarks.count", Integer.toString(list.size()));
+        for (int i = 0; i < list.size(); i++) {
+            props.setProperty("sqlbookmarks." + i + ".name", encodeString(list.get(i).name()));
+            props.setProperty("sqlbookmarks." + i + ".sql", encodeString(list.get(i).sql()));
+        }
+        save();
     }
 
     public synchronized List<String> recentFiles() {
@@ -277,10 +581,37 @@ public final class DbConfig {
                     decodePassword(props.getProperty(prefix + "password", "")),
                     Boolean.parseBoolean(props.getProperty(prefix + "autoCommit", "true")),
                     Boolean.parseBoolean(props.getProperty(prefix + "readOnly", "false")),
-                    props.getProperty(prefix + "colorTag", "blue")
+                    props.getProperty(prefix + "colorTag", "blue"),
+                    parseInt(props.getProperty(prefix + "loginTimeout", "0"), 0),
+                    props.getProperty(prefix + "isolation", ""),
+                    decodeString(props.getProperty(prefix + "extraProperties", "")),
+                    props.getProperty(prefix + "sshHost", ""),
+                    parseInt(props.getProperty(prefix + "sshPort", "22"), 22),
+                    props.getProperty(prefix + "sshUser", ""),
+                    decryptSshPassword(props.getProperty(prefix + "sshPassword", "")),
+                    parseInt(props.getProperty(prefix + "sshLocalPort", "0"), 0),
+                    props.getProperty(prefix + "sshKeyPath", ""),
+                    decryptSshPassword(props.getProperty(prefix + "sshKeyPassphrase", ""))
             ));
         }
         return out;
+    }
+
+    public synchronized String connectionGroup(String id) {
+        return id == null ? "" : props.getProperty("connection." + id + ".group", "");
+    }
+
+    public synchronized void setConnectionGroup(String id, String group) {
+        if (id == null) {
+            return;
+        }
+        String prefix = "connection." + id + ".";
+        if (group == null || group.isBlank()) {
+            props.remove(prefix + "group");
+        } else {
+            props.setProperty(prefix + "group", group.trim());
+        }
+        save();
     }
 
     public synchronized DbConnectionInfo connection(String id) {
@@ -311,6 +642,16 @@ public final class DbConfig {
         props.setProperty(prefix + "autoCommit", Boolean.toString(info.autoCommit()));
         props.setProperty(prefix + "readOnly", Boolean.toString(info.readOnly()));
         props.setProperty(prefix + "colorTag", info.colorTag());
+        props.setProperty(prefix + "loginTimeout", Integer.toString(info.loginTimeoutSeconds()));
+        props.setProperty(prefix + "isolation", info.isolation());
+        props.setProperty(prefix + "extraProperties", encodeString(info.extraProperties()));
+        props.setProperty(prefix + "sshHost", info.sshHost());
+        props.setProperty(prefix + "sshPort", Integer.toString(info.sshPort()));
+        props.setProperty(prefix + "sshUser", info.sshUser());
+        props.setProperty(prefix + "sshPassword", encryptSshPassword(info.sshPassword()));
+        props.setProperty(prefix + "sshLocalPort", Integer.toString(info.sshLocalPort()));
+        props.setProperty(prefix + "sshKeyPath", info.sshKeyPath());
+        props.setProperty(prefix + "sshKeyPassphrase", encryptSshPassword(info.sshKeyPassphrase()));
         save();
     }
 
@@ -404,6 +745,14 @@ public final class DbConfig {
 
     // ── plugin coordinates ───────────────────────────────────────────────
 
+    public String pluginCatalogSource() {
+        return get("plugins.catalog", "");
+    }
+
+    public void pluginCatalogSource(String value) {
+        set("plugins.catalog", value == null ? "" : value.trim());
+    }
+
     public String pluginCoordinatesRaw() {
         return get("plugins", "");
     }
@@ -432,6 +781,50 @@ public final class DbConfig {
         List<String> list = new ArrayList<>(pluginCoordinates());
         list.removeIf(c -> c.equals(coordinate));
         set("plugins", String.join(",", list));
+    }
+
+    public synchronized List<String> disabledPlugins() {
+        List<String> out = new ArrayList<>();
+        for (String s : props.getProperty("plugins.disabled", "").split("[,;\\n\\r]+")) {
+            if (!s.isBlank() && !out.contains(s.trim())) {
+                out.add(s.trim());
+            }
+        }
+        return out;
+    }
+
+    public synchronized boolean isPluginDisabled(String id) {
+        return id != null && disabledPlugins().contains(id);
+    }
+
+    public synchronized void setDisabledPlugins(List<String> ids) {
+        LinkedHashSet<String> set = new LinkedHashSet<>();
+        if (ids != null) {
+            for (String id : ids) {
+                if (id != null && !id.isBlank()) {
+                    set.add(id.trim());
+                }
+            }
+        }
+        props.setProperty("plugins.disabled", String.join(",", set));
+        save();
+    }
+
+    public synchronized void addDisabledPlugin(String id) {
+        if (id == null || id.isBlank()) {
+            return;
+        }
+        List<String> list = new ArrayList<>(disabledPlugins());
+        if (!list.contains(id.trim())) {
+            list.add(id.trim());
+        }
+        setDisabledPlugins(list);
+    }
+
+    public synchronized void removeDisabledPlugin(String id) {
+        List<String> list = new ArrayList<>(disabledPlugins());
+        list.remove(id);
+        setDisabledPlugins(list);
     }
 
     public static List<String> splitCoordinates(String raw) {
@@ -471,11 +864,19 @@ public final class DbConfig {
     }
 
     private String encodePassword(String value) {
-        return DbSecretStore.encrypt(secretKey, value);
+        return DbSecretStore.encrypt(secretKeyFile, value);
     }
 
     private String decodePassword(String value) {
-        return DbSecretStore.decrypt(secretKey, value);
+        return DbSecretStore.decrypt(secretKeyFile, value);
+    }
+
+    private String encryptSshPassword(String value) {
+        return DbSecretStore.encrypt(secretKeyFile, value);
+    }
+
+    private String decryptSshPassword(String value) {
+        return DbSecretStore.decrypt(secretKeyFile, value);
     }
 
     private static String encodeString(String value) {
@@ -498,5 +899,13 @@ public final class DbConfig {
 
     private static int clamp(int v, int min, int max) {
         return Math.max(min, Math.min(max, v));
+    }
+
+    private static int parseInt(String value, int def) {
+        try {
+            return value == null ? def : Integer.parseInt(value.trim());
+        } catch (RuntimeException e) {
+            return def;
+        }
     }
 }
