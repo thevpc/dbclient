@@ -538,3 +538,5 @@ No entries to export	لا توجد إدخالات للتصدير
 History exported to 	تم تصدير السجل إلى 
 Export history failed	فشل تصدير السجل
 Duplicate connection	تكرار الاتصال
+Row filter (WHERE)	فلتر الصفوف (WHERE)
+optional SQL WHERE condition	شرط SQL WHERE اختياري

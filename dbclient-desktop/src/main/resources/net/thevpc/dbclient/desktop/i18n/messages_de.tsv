@@ -538,3 +538,5 @@ No entries to export	Keine Einträge zum Exportieren
 History exported to 	Verlauf exportiert nach 
 Export history failed	Export des Verlaufs fehlgeschlagen
 Duplicate connection	Verbindung duplizieren
+Row filter (WHERE)	Zeilenfilter (WHERE)
+optional SQL WHERE condition	optionale SQL-WHERE-Bedingung

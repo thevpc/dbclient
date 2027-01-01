@@ -25,6 +25,12 @@ public final class TableTransferService {
     public static CopyReport copyTable(JdbcSession source, TableInfo sourceTable,
                                        JdbcSession target, String targetTableName,
                                        boolean createIfMissing) throws SQLException {
+        return copyTable(source, sourceTable, target, targetTableName, createIfMissing, null);
+    }
+
+    public static CopyReport copyTable(JdbcSession source, TableInfo sourceTable,
+                                       JdbcSession target, String targetTableName,
+                                       boolean createIfMissing, String whereClause) throws SQLException {
         if (source == null || target == null || sourceTable == null) {
             throw new DbClientException("Missing source/target session or table");
         }
@@ -96,8 +102,13 @@ public final class TableTransferService {
             target.connection().setAutoCommit(false);
         }
         int count = 0;
+        String where = whereClause == null ? "" : whereClause.trim();
+        while (where.endsWith(";")) {
+            where = where.substring(0, where.length() - 1).trim();
+        }
+        String selectSql = "SELECT * FROM " + sourceQualified + (where.isEmpty() ? "" : " WHERE " + where);
         try (Statement select = source.connection().createStatement(ResultSet.TYPE_FORWARD_ONLY, ResultSet.CONCUR_READ_ONLY);
-             ResultSet rs = select.executeQuery("SELECT * FROM " + sourceQualified);
+             ResultSet rs = select.executeQuery(selectSql);
              PreparedStatement ps = target.connection().prepareStatement(insert.toString())) {
             try {
                 select.setFetchSize(500);

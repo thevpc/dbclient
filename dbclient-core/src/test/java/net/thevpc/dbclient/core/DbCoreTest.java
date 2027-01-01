@@ -1386,4 +1386,28 @@ class DbCoreTest {
         assertEquals("bad sql", rs.value(1, 4));
         assertEquals(Boolean.FALSE, rs.value(1, 3));
     }
+
+    @Test
+    void tableTransferHonorsWhereFilter() throws Exception {
+        DbClientRegistry registry = new DbClientRegistry();
+        new CoreDbPlugin().init(new DbClientContext(registry, new DbConfig(null)));
+        DbDriverManager dm = new DbDriverManager(registry);
+        DbConnectionInfo info = new DbConnectionInfo("htxwhere", "Transfer Where H2", "h2",
+                "jdbc:h2:mem:dbclient_transfer_where;DB_CLOSE_DELAY=-1", "sa", "", true, false, "blue");
+        try (JdbcSession session = JdbcSession.open(info, dm)) {
+            var setup = session.executeScript("""
+                    create table tw_src(id int primary key, amount int);
+                    insert into tw_src values (1, 5), (2, 15), (3, 25);
+                    """, 10, 10);
+            assertTrue(setup.success(), setup::error);
+            TableInfo src = session.tables().stream().filter(t -> t.name().equalsIgnoreCase("TW_SRC")).findFirst().orElseThrow();
+            var report = net.thevpc.dbclient.core.session.TableTransferService.copyTable(
+                    session, src, session, "tw_dst", true, "amount > 10;");
+            assertEquals(2, report.rows());
+            assertTrue(report.createdTarget());
+            var q = session.executeScript("select count(*) from \"tw_dst\"", 10, 10);
+            assertTrue(q.success(), q::error);
+            assertEquals(2L, ((Number) q.lastResult().value(0, 0)).longValue());
+        }
+    }
 }

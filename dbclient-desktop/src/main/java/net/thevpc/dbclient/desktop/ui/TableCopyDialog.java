@@ -31,6 +31,7 @@ public final class TableCopyDialog extends JDialog {
     private final TableInfo sourceTable;
     private final JComboBox<DbConnectionInfo> targetCombo = new JComboBox<>();
     private final JTextField targetTableField = new JTextField(24);
+    private final JTextField whereField = new JTextField(34);
     private final JCheckBox createCheck = new JCheckBox(DbI18n.tr("Create target table if missing"), true);
     private final JLabel status = DbUi.mutedLabel(" ");
     private final JButton copyButton = DbUi.accent(DbUi.button("Copy", DbIcons.Kind.COPY, "Copy table rows", null));
@@ -70,8 +71,16 @@ public final class TableCopyDialog extends JDialog {
         gc.fill = GridBagConstraints.HORIZONTAL;
         targetTableField.setText(sourceTable.name() + "_copy");
         form.add(targetTableField, gc);
-        gc.gridx = 1;
+        gc.gridx = 0;
         gc.gridy = 2;
+        gc.fill = GridBagConstraints.NONE;
+        form.add(DbUi.mutedLabel("Row filter (WHERE)"), gc);
+        gc.gridx = 1;
+        gc.fill = GridBagConstraints.HORIZONTAL;
+        DbUi.styleField(whereField, "optional SQL WHERE condition");
+        form.add(whereField, gc);
+        gc.gridx = 1;
+        gc.gridy = 3;
         createCheck.setOpaque(false);
         createCheck.setForeground(DbTheme.text());
         form.add(createCheck, gc);
@@ -89,7 +98,7 @@ public final class TableCopyDialog extends JDialog {
         content.add(footer, BorderLayout.SOUTH);
         setContentPane(content);
         pack();
-        setMinimumSize(new Dimension(520, 230));
+        setMinimumSize(new Dimension(560, 260));
         setLocationRelativeTo(owner);
         DbUi.enableEscapeClose(this);
     }
@@ -106,6 +115,7 @@ public final class TableCopyDialog extends JDialog {
             return;
         }
         boolean create = createCheck.isSelected();
+        String where = whereField.getText() == null ? "" : whereField.getText().trim();
         copyButton.setEnabled(false);
         status.setForeground(DbTheme.textMuted());
         status.setText("Copying…");
@@ -113,7 +123,7 @@ public final class TableCopyDialog extends JDialog {
             @Override
             protected TableTransferService.CopyReport doInBackground() throws Exception {
                 JdbcSession target = shell.ensureConnected(targetInfo.id());
-                return TableTransferService.copyTable(sourceSession, sourceTable, target, targetTable, create);
+                return TableTransferService.copyTable(sourceSession, sourceTable, target, targetTable, create, where);
             }
 
             @Override

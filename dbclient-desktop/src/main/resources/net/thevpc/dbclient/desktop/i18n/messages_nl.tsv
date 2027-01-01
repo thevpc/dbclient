@@ -538,3 +538,5 @@ No entries to export	Geen items om te exporteren
 History exported to 	Geschiedenis geëxporteerd naar 
 Export history failed	Exporteren van geschiedenis mislukt
 Duplicate connection	Verbinding dupliceren
+Row filter (WHERE)	Rijfilter (WHERE)
+optional SQL WHERE condition	optionele SQL WHERE-voorwaarde
