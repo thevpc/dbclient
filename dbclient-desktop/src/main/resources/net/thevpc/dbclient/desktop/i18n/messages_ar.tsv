@@ -523,3 +523,13 @@ Open Hits as Result	فتح النتائج في شبكة
 Open all search hits in a result grid	فتح جميع نتائج البحث في شبكة نتائج
 No hits to open	لا توجد نتائج لفتحها
 Schema	المخطط
+Chart	مخطط
+Chart…	مخطط…
+Chart Visualization	تمثيل بياني
+Label column	عمود التسميات
+Sum duplicate labels	جمع التسميات المكررة
+Max bars	الحد الأقصى للأعمدة
+No numeric data to chart	لا توجد بيانات رقمية للتمثيل
+Chart saved to 	تم حفظ المخطط في 
+Export chart failed: 	فشل تصدير المخطط: 
+bars	أعمدة

@@ -1346,4 +1346,30 @@ class DbCoreTest {
             assertEquals("Ada", rs.value(0, 3));
         }
     }
+
+    @Test
+    void chartSeriesBuildsAndAggregatesValues() {
+        List<net.thevpc.dbclient.core.session.ResultColumn> cols = List.of(
+                new net.thevpc.dbclient.core.session.ResultColumn("dept", "dept", "VARCHAR", java.sql.Types.VARCHAR, 20, 0, true, null),
+                new net.thevpc.dbclient.core.session.ResultColumn("amount", "amount", "DECIMAL", java.sql.Types.DECIMAL, 10, 2, true, null));
+        List<Object[]> rows = List.of(
+                new Object[]{"A", new java.math.BigDecimal("10")},
+                new Object[]{"B", new java.math.BigDecimal("5")},
+                new Object[]{"A", new java.math.BigDecimal("7.5")},
+                new Object[]{"C", "not-a-number"},
+                new Object[]{null, new java.math.BigDecimal("2")});
+        QueryResultSet result = QueryResultSet.rows("select * from t", cols, rows, false, 1);
+        var summed = net.thevpc.dbclient.core.session.ResultChartService.buildSeries(result, 0, 1, true, 10);
+        assertEquals(3, summed.size());
+        assertEquals("A", summed.get(0).label());
+        assertEquals(0, new java.math.BigDecimal("17.5").compareTo(summed.get(0).value()));
+        assertEquals("B", summed.get(1).label());
+        assertEquals("NULL", summed.get(2).label());
+        var raw = net.thevpc.dbclient.core.session.ResultChartService.buildSeries(result, 0, 1, false, 2);
+        assertEquals(2, raw.size());
+        assertEquals("A", raw.get(0).label());
+        assertEquals("B", raw.get(1).label());
+        assertTrue(net.thevpc.dbclient.core.session.ResultChartService.looksNumeric(result, 1));
+        assertFalse(net.thevpc.dbclient.core.session.ResultChartService.looksNumeric(result, 0));
+    }
 }

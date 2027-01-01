@@ -138,6 +138,7 @@ public final class ResultTablePanel extends JPanel {
         right.add(DbUi.smallButton("Columns", DbIcons.Kind.COLUMN, "Show or hide result columns", this::openColumnVisibility));
         right.add(DbUi.smallButton("Group", DbIcons.Kind.ROWS, "Group / pivot result in memory", this::openPivotDialog));
         right.add(DbUi.smallButton("Stats", DbIcons.Kind.INFO, "Column statistics for this result", this::openColumnStatistics));
+        right.add(DbUi.smallButton("Chart", DbIcons.Kind.VIEW, "Bar chart visualization", this::openChart));
         right.add(DbUi.smallButton("Copy", DbIcons.Kind.COPY, "Copy selected rows (or all rows)", this::copySelection));
         if (session != null && result.columns().stream().anyMatch(c -> c.tableName() != null && !c.tableName().isBlank())) {
             right.add(DbUi.smallButton("Edit Grid", DbIcons.Kind.EDIT, "Batch edit rows in a spreadsheet-like dialog", this::openBatchEdit));
@@ -433,6 +434,11 @@ public final class ResultTablePanel extends JPanel {
         new SaveResultAsTableDialog(owner, shell, result, session == null ? null : session.info().id()).setVisible(true);
     }
 
+    private void openChart() {
+        Window owner = javax.swing.SwingUtilities.getWindowAncestor(this);
+        new ChartDialog(owner, result).setVisible(true);
+    }
+
     private void openValueDistribution(int viewCol) {
         int modelCol = table.convertColumnIndexToModel(viewCol);
         if (modelCol < 0 || modelCol >= result.columnCount()) {
@@ -632,6 +638,8 @@ public final class ResultTablePanel extends JPanel {
         columns.addActionListener(ev -> openColumnVisibility());
         JMenuItem stats = new JMenuItem(DbI18n.tr("Column statistics…"));
         stats.addActionListener(ev -> openColumnStatistics());
+        JMenuItem chart = new JMenuItem(DbI18n.tr("Chart…"));
+        chart.addActionListener(ev -> openChart());
         JMenuItem valueDistribution = new JMenuItem(DbI18n.tr("Value distribution…"));
         valueDistribution.addActionListener(ev -> {
             int c = table.getSelectedColumn();
@@ -672,6 +680,7 @@ public final class ResultTablePanel extends JPanel {
         menu.add(columns);
         menu.add(stats);
         menu.add(valueDistribution);
+        menu.add(chart);
         menu.addSeparator();
         menu.add(export);
         menu.add(exportAll);

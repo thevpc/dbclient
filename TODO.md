@@ -113,3 +113,4 @@ Legend: `[ ]` pending, `[~]` partial, `[x]` done.
 - [x] Runtime editor line-wrap toggle from View menu/settings
 - [x] Row-number header in result grid with filter/sort updates
 - [x] Open data search hits as result grid
+- [x] Bar chart visualization dialog with aggregation and PNG export
