@@ -69,10 +69,10 @@ public final class WelcomePanel extends JPanel {
         JPanel texts = new JPanel();
         texts.setOpaque(false);
         texts.setLayout(new BoxLayout(texts, BoxLayout.Y_AXIS));
-        JLabel title = new JLabel("dbclient");
+        JLabel title = new JLabel(DbI18n.tr("dbclient"));
         title.setFont(DbFonts.ui(Font.BOLD, 30f));
         title.setForeground(DbTheme.text());
-        JLabel subtitle = new JLabel("Modern SQL workbench for any JDBC database");
+        JLabel subtitle = new JLabel(DbI18n.tr("Modern SQL workbench for any JDBC database"));
         subtitle.setFont(DbFonts.ui(Font.PLAIN, 14f));
         subtitle.setForeground(DbTheme.textMuted());
         JLabel meta = new JLabel("v" + DbClientInfo.VERSION + "  ·  Nuts NAF  ·  Java 25  ·  " + kernel.pluginCount() + " plugins");
@@ -152,7 +152,8 @@ public final class WelcomePanel extends JPanel {
                 if (shown++ >= 8) {
                     break;
                 }
-                recentConnections.add(linkRow(DbIcons.Kind.DATABASE, c.name(), c.driverId() + " · " + c.url(), () -> connectAction.accept(c)));
+                recentConnections.add(linkRow(DbIcons.Kind.DATABASE, c.displayLabel(),
+                        c.driverId() + " · " + c.routeLabel() + " · " + c.url(), () -> connectAction.accept(c)));
                 recentConnections.add(Box.createVerticalStrut(4));
             }
         }

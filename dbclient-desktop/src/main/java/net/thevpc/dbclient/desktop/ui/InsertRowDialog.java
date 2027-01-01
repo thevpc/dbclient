@@ -46,7 +46,7 @@ public final class InsertRowDialog extends JDialog {
     private final JLabel statusLabel = DbUi.mutedLabel(" ");
 
     public InsertRowDialog(Window owner, DbShell shell, JdbcSession session, TableInfo table) {
-        super(owner, "Insert Row", ModalityType.APPLICATION_MODAL);
+        super(owner, DbI18n.tr("Insert Row"), ModalityType.APPLICATION_MODAL);
         this.shell = shell;
         this.session = session;
         this.table = table;
@@ -58,6 +58,7 @@ public final class InsertRowDialog extends JDialog {
         pack();
         setMinimumSize(new Dimension(660, 420));
         setLocationRelativeTo(owner);
+        DbUi.enableEscapeClose(this);
     }
 
     private void buildUi() {
@@ -81,16 +82,16 @@ public final class InsertRowDialog extends JDialog {
         int row = 0;
         for (TableColumn c : session.columns(table.catalog(), table.schema(), table.name())) {
             JTextField field = new JTextField(22);
-            JCheckBox nullCheck = new JCheckBox("NULL");
+            JCheckBox nullCheck = new JCheckBox(DbI18n.tr("NULL"));
             nullCheck.setOpaque(false);
             nullCheck.setForeground(DbTheme.textMuted());
-            JCheckBox useDefault = new JCheckBox("Default");
+            JCheckBox useDefault = new JCheckBox(DbI18n.tr("Default"));
             useDefault.setOpaque(false);
             useDefault.setForeground(DbTheme.textMuted());
             boolean auto = c.autoIncrement();
             boolean hasDefault = c.defaultValue() != null && !c.defaultValue().isBlank();
             useDefault.setSelected(auto || hasDefault);
-            JCheckBox omit = new JCheckBox("Omit column");
+            JCheckBox omit = new JCheckBox(DbI18n.tr("Omit column"));
             omit.setOpaque(false);
             omit.setForeground(DbTheme.textMuted());
             if (useDefault.isSelected()) {

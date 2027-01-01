@@ -41,15 +41,15 @@ public final class ImportDataDialog extends JDialog {
     private final JComboBox<TableInfo> tableCombo = new JComboBox<>();
     private final JComboBox<DbTableImporter> importerCombo = new JComboBox<>();
     private final JTextField fileField = new JTextField(32);
-    private final JCheckBox headerCheck = new JCheckBox("First row contains column names", true);
-    private final JCheckBox emptyAsNullCheck = new JCheckBox("Treat empty values as NULL", true);
+    private final JCheckBox headerCheck = new JCheckBox(DbI18n.tr("First row contains column names"), true);
+    private final JCheckBox emptyAsNullCheck = new JCheckBox(DbI18n.tr("Treat empty values as NULL"), true);
     private final JComboBox<String> delimiterCombo = new JComboBox<>(new String[]{"Comma (,)", "Semicolon (;)", "Tab", "Pipe (|)"});
     private final JLabel statusLabel = DbUi.mutedLabel(" ");
     private final JButton importButton = DbUi.accent(DbUi.button("Import", DbIcons.Kind.EXPORT, "Import rows", this::startImport));
     private JPanel csvOptions;
 
     public ImportDataDialog(Window owner, DbShell shell, DbClientKernel kernel, String selectedConnectionId) {
-        super(owner, "Import Data", ModalityType.APPLICATION_MODAL);
+        super(owner, DbI18n.tr("Import Data"), ModalityType.APPLICATION_MODAL);
         this.shell = shell;
         this.kernel = kernel;
         setLayout(new BorderLayout());
@@ -59,7 +59,7 @@ public final class ImportDataDialog extends JDialog {
 
         JPanel header = new JPanel(new BorderLayout(0, 4));
         header.setOpaque(false);
-        JLabel title = new JLabel("Import data into a table");
+        JLabel title = new JLabel(DbI18n.tr("Import data into a table"));
         title.setFont(DbFonts.ui(Font.BOLD, 18f));
         title.setForeground(DbTheme.text());
         header.add(title, BorderLayout.NORTH);
@@ -146,6 +146,7 @@ public final class ImportDataDialog extends JDialog {
         getRootPane().setDefaultButton(importButton);
         setSize(680, 420);
         setLocationRelativeTo(owner);
+        DbUi.enableEscapeClose(this);
         updateImporterOptions();
         if (connectionCombo.getSelectedItem() != null) {
             loadTables();

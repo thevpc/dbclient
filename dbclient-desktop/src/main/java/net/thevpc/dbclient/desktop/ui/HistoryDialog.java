@@ -42,7 +42,7 @@ public final class HistoryDialog extends JDialog {
 
     public HistoryDialog(Window owner, DbClientKernel kernel,
                          BiConsumer<DbQueryHistoryEntry, DbConnectionInfo> openAction) {
-        super(owner, "Query History", ModalityType.APPLICATION_MODAL);
+        super(owner, DbI18n.tr("Query History"), ModalityType.APPLICATION_MODAL);
         this.kernel = kernel;
         this.openAction = openAction;
         setLayout(new BorderLayout());
@@ -52,7 +52,7 @@ public final class HistoryDialog extends JDialog {
 
         JPanel header = new JPanel(new BorderLayout(8, 0));
         header.setOpaque(false);
-        JLabel title = new JLabel("Query History");
+        JLabel title = new JLabel(DbI18n.tr("Query History"));
         title.setFont(DbFonts.ui(Font.BOLD, 17f));
         title.setForeground(DbTheme.text());
         header.add(title, BorderLayout.WEST);
@@ -124,6 +124,7 @@ public final class HistoryDialog extends JDialog {
         setSize(960, 540);
         setMinimumSize(new Dimension(680, 380));
         setLocationRelativeTo(owner);
+        DbUi.enableEscapeClose(this);
     }
 
     private void reload() {

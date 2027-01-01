@@ -55,7 +55,7 @@ public final class RowEditorDialog extends JDialog {
 
     public RowEditorDialog(Window owner, DbShell shell, JdbcSession session,
                            QueryResultSet result, int rowIndex) {
-        super(owner, "Edit Row", ModalityType.APPLICATION_MODAL);
+        super(owner, DbI18n.tr("Edit Row"), ModalityType.APPLICATION_MODAL);
         this.shell = shell;
         this.session = session;
         this.result = result;
@@ -83,6 +83,7 @@ public final class RowEditorDialog extends JDialog {
         pack();
         setMinimumSize(new Dimension(520, 380));
         setLocationRelativeTo(owner);
+        DbUi.enableEscapeClose(this);
     }
 
     private TableInfo findTable() {
@@ -129,7 +130,7 @@ public final class RowEditorDialog extends JDialog {
             Object value = result.value(rowIndex, i);
             JTextField field = new JTextField(value == null ? "" : ResultTablePanel.valueText(value), 24);
             field.setEnabled(!pk && value != null);
-            JCheckBox nullCheck = new JCheckBox("NULL");
+            JCheckBox nullCheck = new JCheckBox(DbI18n.tr("NULL"));
             nullCheck.setOpaque(false);
             nullCheck.setForeground(DbTheme.textMuted());
             nullCheck.setEnabled(!pk);

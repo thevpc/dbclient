@@ -45,7 +45,7 @@ public final class DataSearchDialog extends JDialog {
     private volatile JdbcSession lastSession;
 
     public DataSearchDialog(Window owner, DbShell shell, DbClientKernel kernel, String selectedConnectionId) {
-        super(owner, "Search Data", ModalityType.APPLICATION_MODAL);
+        super(owner, DbI18n.tr("Search Data"), ModalityType.APPLICATION_MODAL);
         this.shell = shell;
         this.kernel = kernel;
         setLayout(new BorderLayout());
@@ -55,7 +55,7 @@ public final class DataSearchDialog extends JDialog {
 
         JPanel top = new JPanel(new BorderLayout(0, 8));
         top.setOpaque(false);
-        JLabel title = new JLabel("Search data across tables");
+        JLabel title = new JLabel(DbI18n.tr("Search data across tables"));
         title.setFont(DbFonts.ui(Font.BOLD, 17f));
         title.setForeground(DbTheme.text());
         top.add(title, BorderLayout.NORTH);
@@ -124,6 +124,7 @@ public final class DataSearchDialog extends JDialog {
         setSize(980, 560);
         setMinimumSize(new Dimension(720, 400));
         setLocationRelativeTo(owner);
+        DbUi.enableEscapeClose(this);
     }
 
     private void status(String msg) {

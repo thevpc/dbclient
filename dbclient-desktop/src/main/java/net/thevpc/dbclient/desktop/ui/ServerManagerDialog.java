@@ -23,18 +23,23 @@ import java.awt.Window;
 public final class ServerManagerDialog extends JDialog {
     private final JSpinner tcpPort = new JSpinner(new SpinnerNumberModel(9092, 1, 65535, 1));
     private final JSpinner webPort = new JSpinner(new SpinnerNumberModel(8082, 1, 65535, 1));
-    private final JCheckBox allowOthers = new JCheckBox("Allow remote connections (-tcpAllowOthers)");
+    private final JSpinner pgPort = new JSpinner(new SpinnerNumberModel(5435, 1, 65535, 1));
+    private final JCheckBox allowOthers = new JCheckBox(DbI18n.tr("Allow remote connections (-tcpAllowOthers)"));
     private final JLabel tcpStatus = DbUi.mutedLabel("Stopped");
     private final JLabel webStatus = DbUi.mutedLabel("Stopped");
+    private final JLabel pgStatus = DbUi.mutedLabel("Stopped");
     private final JButton startTcp = DbUi.button("Start TCP Server", DbIcons.Kind.PLAY, "Start H2 TCP server", this::startTcp);
     private final JButton stopTcp = DbUi.button("Stop", DbIcons.Kind.STOP, "Stop H2 TCP server", this::stopTcp);
     private final JButton startWeb = DbUi.button("Start Web Console", DbIcons.Kind.PLAY, "Start H2 web console", this::startWeb);
     private final JButton stopWeb = DbUi.button("Stop", DbIcons.Kind.STOP, "Stop H2 web console", this::stopWeb);
+    private final JButton startPg = DbUi.button("Start PG Server", DbIcons.Kind.PLAY, "Start H2 PostgreSQL wire-protocol server", this::startPg);
+    private final JButton stopPg = DbUi.button("Stop", DbIcons.Kind.STOP, "Stop H2 PG server", this::stopPg);
     private Server tcpServer;
     private Server webServer;
+    private Server pgServer;
 
     public ServerManagerDialog(Window owner) {
-        super(owner, "Server Manager", ModalityType.MODELESS);
+        super(owner, DbI18n.tr("Server Manager"), ModalityType.MODELESS);
         setLayout(new BorderLayout());
         JPanel content = new JPanel(new BorderLayout(0, 12));
         content.setBorder(new EmptyBorder(16, 18, 14, 18));
@@ -42,11 +47,11 @@ public final class ServerManagerDialog extends JDialog {
 
         JPanel header = new JPanel(new BorderLayout(0, 4));
         header.setOpaque(false);
-        JLabel title = new JLabel("Embedded Server Manager");
+        JLabel title = new JLabel(DbI18n.tr("Embedded Server Manager"));
         title.setFont(DbFonts.ui(Font.BOLD, 18f));
         title.setForeground(DbTheme.text());
         header.add(title, BorderLayout.NORTH);
-        header.add(DbUi.mutedLabel("Expose H2 databases over TCP or browse them through the H2 web console."), BorderLayout.CENTER);
+        header.add(DbUi.mutedLabel("Expose H2 databases over TCP, PostgreSQL wire protocol or browse through the web console."), BorderLayout.CENTER);
         content.add(header, BorderLayout.NORTH);
 
         JPanel form = new JPanel(new GridBagLayout());
@@ -56,8 +61,9 @@ public final class ServerManagerDialog extends JDialog {
         gc.anchor = GridBagConstraints.WEST;
         addRow(form, gc, 0, "TCP port", tcpPort, tcpStatus, startTcp, stopTcp);
         addRow(form, gc, 1, "Web port", webPort, webStatus, startWeb, stopWeb);
+        addRow(form, gc, 2, "PG port", pgPort, pgStatus, startPg, stopPg);
         gc.gridx = 0;
-        gc.gridy = 2;
+        gc.gridy = 3;
         gc.gridwidth = 5;
         gc.fill = GridBagConstraints.HORIZONTAL;
         allowOthers.setOpaque(false);
@@ -73,9 +79,11 @@ public final class ServerManagerDialog extends JDialog {
         setContentPane(content);
         stopTcp.setEnabled(false);
         stopWeb.setEnabled(false);
+        stopPg.setEnabled(false);
         pack();
         setMinimumSize(new java.awt.Dimension(640, 300));
         setLocationRelativeTo(owner);
+        DbUi.enableEscapeClose(this);
     }
 
     private static void addRow(JPanel form, GridBagConstraints gc, int row, String label,
@@ -167,10 +175,48 @@ public final class ServerManagerDialog extends JDialog {
         stopWeb.setEnabled(false);
     }
 
+    private void startPg() {
+        try {
+            if (pgServer != null) {
+                return;
+            }
+            int port = (Integer) pgPort.getValue();
+            java.util.List<String> args = new java.util.ArrayList<>();
+            args.add("-pgPort");
+            args.add(Integer.toString(port));
+            if (allowOthers.isSelected()) {
+                args.add("-pgAllowOthers");
+            }
+            pgServer = Server.createPgServer(args.toArray(String[]::new)).start();
+            pgStatus.setForeground(DbTheme.success());
+            pgStatus.setText("Running on port " + port);
+            startPg.setEnabled(false);
+            stopPg.setEnabled(true);
+        } catch (Exception e) {
+            pgStatus.setForeground(DbTheme.danger());
+            pgStatus.setText("Failed: " + e.getMessage());
+        }
+    }
+
+    private void stopPg() {
+        if (pgServer != null) {
+            try {
+                pgServer.stop();
+            } catch (Exception ignored) {
+            }
+            pgServer = null;
+        }
+        pgStatus.setForeground(DbTheme.textMuted());
+        pgStatus.setText("Stopped");
+        startPg.setEnabled(true);
+        stopPg.setEnabled(false);
+    }
+
     @Override
     public void dispose() {
         stopTcp();
         stopWeb();
+        stopPg();
         super.dispose();
     }
 }
