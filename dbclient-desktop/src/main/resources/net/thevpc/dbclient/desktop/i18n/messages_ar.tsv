@@ -373,3 +373,8 @@ Select the target table to compare with 	اختر الجدول الهدف للم
 Cannot connect: 	تعذر الاتصال: 
 Export schema DDL…	تصدير DDL للمخطط…
 Export schema DDL	تصدير DDL للمخطط
+Show/Hide Columns	إظهار/إخفاء الأعمدة
+Show/Hide columns…	إظهار/إخفاء الأعمدة…
+Show all	إظهار الكل
+Hide all	إخفاء الكل
+Showing 	عرض 

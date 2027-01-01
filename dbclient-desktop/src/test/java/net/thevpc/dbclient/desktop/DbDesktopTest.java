@@ -283,4 +283,41 @@ class DbDesktopTest {
         assertTrue(Files.readString(desktop).contains("[Desktop Entry]"));
         assertTrue(Files.readString(net.thevpc.dbclient.desktop.DbDesktopLauncher.commandFile(home)).startsWith("#!/bin/sh"));
     }
+
+    @Test
+    void resultGridColumnVisibilityCanBeToggled() {
+        var cols = List.of(
+                new net.thevpc.dbclient.core.session.ResultColumn("A", "A", "VARCHAR", java.sql.Types.VARCHAR, 10, 0, true, null),
+                new net.thevpc.dbclient.core.session.ResultColumn("B", "B", "INTEGER", java.sql.Types.INTEGER, 10, 0, true, null),
+                new net.thevpc.dbclient.core.session.ResultColumn("C", "C", "VARCHAR", java.sql.Types.VARCHAR, 10, 0, true, null));
+        List<Object[]> rows = new java.util.ArrayList<>();
+        rows.add(new Object[]{"x", 1, "y"});
+        var result = net.thevpc.dbclient.core.session.QueryResultSet.rows("select * from t", cols, rows, false, 1);
+        net.thevpc.dbclient.desktop.api.DbShell shell = new net.thevpc.dbclient.desktop.api.DbShell() {
+            public DbConfig config() { return new DbConfig(null); }
+            public net.thevpc.dbclient.core.plugin.DbClientRegistry registry() { return null; }
+            public java.awt.Component window() { return null; }
+            public void status(String message) {}
+            public void openSqlEditor(String title, String sql, net.thevpc.dbclient.core.session.JdbcSession session) {}
+            public void openSqlEditor(String title, String sql, net.thevpc.dbclient.core.model.DbConnectionInfo connection) {}
+            public void showError(String title, String message, Throwable t) {}
+            public void showInfo(String title, String message) {}
+            public boolean confirm(String title, String message) { return true; }
+            public void refreshConnections() {}
+            public void refreshResources() {}
+            public void exportResult(net.thevpc.dbclient.core.session.QueryResultSet result) {}
+            public void runTablePreview(net.thevpc.dbclient.core.session.JdbcSession session, net.thevpc.dbclient.core.session.TableInfo table) {}
+            public void openResult(String title, net.thevpc.dbclient.core.session.JdbcSession session, net.thevpc.dbclient.core.session.QueryResultSet result) {}
+            public net.thevpc.dbclient.core.session.JdbcSession ensureConnected(String connectionId) { return null; }
+            public net.thevpc.dbclient.core.session.JdbcSession connectedSession(String connectionId) { return null; }
+        };
+        var panel = new net.thevpc.dbclient.desktop.ui.ResultTablePanel(shell, null, result);
+        assertEquals(3, panel.visibleColumnCount());
+        panel.setColumnVisibility(new boolean[]{true, false, true});
+        assertEquals(2, panel.visibleColumnCount());
+        panel.setColumnVisibility(new boolean[]{false, false, true});
+        assertEquals(1, panel.visibleColumnCount());
+        panel.setColumnVisibility(null);
+        assertEquals(3, panel.visibleColumnCount());
+    }
 }

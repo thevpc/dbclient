@@ -58,6 +58,7 @@ public final class ResultTablePanel extends JPanel {
     private final JLabel infoLabel = DbUi.mutedLabel("");
     private final Runnable loadMore;
     private String presetMode;
+    private boolean[] visibleColumns;
     private ResultFilter.Spec advancedFilter = new ResultFilter.Spec(true, List.of());
     private List<TableInfo> sessionTables;
 
@@ -71,6 +72,8 @@ public final class ResultTablePanel extends JPanel {
         this.result = result;
         this.loadMore = loadMore;
         this.model = new ResultTableModel(result);
+        this.visibleColumns = new boolean[result.columnCount()];
+        Arrays.fill(this.visibleColumns, true);
         this.table = new JTable(model);
         this.sorter = new TableRowSorter<>(model);
         setLayout(new BorderLayout());
@@ -123,6 +126,7 @@ public final class ResultTablePanel extends JPanel {
         if (result.truncated() && loadMore != null) {
             right.add(DbUi.smallButton("Load more", DbIcons.Kind.PLUS, "Fetch more rows", loadMore));
         }
+        right.add(DbUi.smallButton("Columns", DbIcons.Kind.COLUMN, "Show or hide result columns", this::openColumnVisibility));
         right.add(DbUi.smallButton("Group", DbIcons.Kind.ROWS, "Group / pivot result in memory", this::openPivotDialog));
         right.add(DbUi.smallButton("Stats", DbIcons.Kind.INFO, "Column statistics for this result", this::openColumnStatistics));
         right.add(DbUi.smallButton("Copy", DbIcons.Kind.COPY, "Copy selected rows (or all rows)", this::copySelection));
@@ -146,18 +150,7 @@ public final class ResultTablePanel extends JPanel {
         table.setFillsViewportHeight(true);
         table.setDefaultRenderer(Object.class, new CellRenderer());
         table.getTableHeader().setDefaultRenderer(new HeaderRenderer());
-        for (int i = 0; i < result.columnCount(); i++) {
-            TableColumn col = table.getColumnModel().getColumn(i);
-            ResultColumn rc = result.columns().get(i);
-            col.setHeaderValue(rc.label());
-            col.setPreferredWidth(computeWidth(rc, i));
-            col.setCellRenderer(new CellRenderer());
-        }
-        if (result.columnCount() > 0 && result.columnCount() <= 6) {
-            table.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
-        } else {
-            table.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
-        }
+        rebuildColumns();
         table.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
@@ -184,6 +177,62 @@ public final class ResultTablePanel extends JPanel {
         scroll.setBorder(BorderFactory.createEmptyBorder());
         add(scroll, BorderLayout.CENTER);
         updateInfo();
+    }
+
+    private void rebuildColumns() {
+        table.setAutoCreateColumnsFromModel(false);
+        while (table.getColumnCount() > 0) {
+            table.removeColumn(table.getColumnModel().getColumn(0));
+        }
+        int visible = 0;
+        for (int i = 0; i < result.columnCount(); i++) {
+            if (visibleColumns != null && i < visibleColumns.length && !visibleColumns[i]) {
+                continue;
+            }
+            TableColumn col = new TableColumn(i);
+            ResultColumn rc = result.columns().get(i);
+            col.setHeaderValue(rc.label());
+            col.setPreferredWidth(computeWidth(rc, i));
+            col.setCellRenderer(new CellRenderer());
+            table.addColumn(col);
+            visible++;
+        }
+        if (visible > 0 && visible <= 6) {
+            table.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
+        } else {
+            table.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
+        }
+    }
+
+    /** Applies a visibility mask (true = visible) and rebuilds the visible columns. */
+    public void setColumnVisibility(boolean[] visible) {
+        this.visibleColumns = new boolean[result.columnCount()];
+        for (int i = 0; i < this.visibleColumns.length; i++) {
+            this.visibleColumns[i] = visible == null || i >= visible.length || visible[i];
+        }
+        rebuildColumns();
+        updateInfo();
+    }
+
+    /** Number of currently visible grid columns. */
+    public int visibleColumnCount() {
+        return table.getColumnCount();
+    }
+
+    private void openColumnVisibility() {
+        Window owner = javax.swing.SwingUtilities.getWindowAncestor(this);
+        ColumnVisibilityDialog dialog = new ColumnVisibilityDialog(owner, result.columns(), visibleColumns);
+        boolean[] selected = dialog.open();
+        if (selected != null) {
+            setColumnVisibility(selected);
+            int count = 0;
+            for (boolean b : selected) {
+                if (b) {
+                    count++;
+                }
+            }
+            shell.status("Showing " + count + " of " + result.columnCount() + " column(s)");
+        }
     }
 
     private int computeWidth(ResultColumn rc, int index) {
@@ -425,6 +474,8 @@ public final class ResultTablePanel extends JPanel {
         copyHeaders.addActionListener(ev -> copyWithHeaders());
         JMenuItem export = new JMenuItem(DbI18n.tr("Export selected rows…"));
         export.addActionListener(ev -> exportSelected());
+        JMenuItem columns = new JMenuItem(DbI18n.tr("Show/Hide columns…"));
+        columns.addActionListener(ev -> openColumnVisibility());
         JMenuItem stats = new JMenuItem(DbI18n.tr("Column statistics…"));
         stats.addActionListener(ev -> openColumnStatistics());
         JMenuItem exportAll = new JMenuItem(DbI18n.tr("Export all rows…"));
@@ -446,6 +497,7 @@ public final class ResultTablePanel extends JPanel {
         menu.add(details);
         menu.add(editRow);
         menu.addSeparator();
+        menu.add(columns);
         menu.add(stats);
         menu.addSeparator();
         menu.add(export);

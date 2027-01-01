@@ -91,3 +91,4 @@ Legend: `[ ]` pending, `[~]` partial, `[x]` done.
 - [x] JSON/TSON import preview and column mapping
 - [x] Export full schema DDL script (tables, views, sequences, routines, triggers)
 - [x] XML import preview, mapping and generic row/record layout support
+- [x] Show/hide result grid columns at runtime
