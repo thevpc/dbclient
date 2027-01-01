@@ -1372,4 +1372,18 @@ class DbCoreTest {
         assertTrue(net.thevpc.dbclient.core.session.ResultChartService.looksNumeric(result, 1));
         assertFalse(net.thevpc.dbclient.core.session.ResultChartService.looksNumeric(result, 0));
     }
+
+    @Test
+    void queryHistoryExportsToTabularResult() {
+        var e1 = new DbQueryHistoryEntry("Prod", "select 1", java.time.Instant.ofEpochMilli(1000), 12, true);
+        var e2 = new DbQueryHistoryEntry("Dev", "bad sql", java.time.Instant.ofEpochMilli(2000), 5, false);
+        QueryResultSet rs = net.thevpc.dbclient.core.model.QueryHistoryExportService.toResultSet(List.of(e1, e2));
+        assertEquals(5, rs.columnCount());
+        assertEquals(2, rs.rowCount());
+        assertEquals("Prod", rs.value(0, 1));
+        assertEquals(12L, ((Number) rs.value(0, 2)).longValue());
+        assertEquals(Boolean.TRUE, rs.value(0, 3));
+        assertEquals("bad sql", rs.value(1, 4));
+        assertEquals(Boolean.FALSE, rs.value(1, 3));
+    }
 }

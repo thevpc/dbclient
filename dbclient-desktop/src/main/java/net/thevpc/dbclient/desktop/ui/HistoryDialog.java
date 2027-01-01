@@ -31,6 +31,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.BiConsumer;
+import javax.swing.filechooser.FileNameExtensionFilter;
+import java.nio.file.Path;
 
 /** Full query history browser. */
 public final class HistoryDialog extends JDialog {
@@ -114,12 +116,14 @@ public final class HistoryDialog extends JDialog {
                 reload();
             }
         });
+        JButton export = DbUi.button("Export History…", DbIcons.Kind.EXPORT, "Export filtered history entries", this::exportHistory);
         JButton copy = DbUi.button("Copy SQL", DbIcons.Kind.COPY, "Copy selected SQL to clipboard", this::copySelected);
         JButton delete = DbUi.button("Delete Entry", DbIcons.Kind.DELETE, "Delete selected history entry", this::deleteSelected);
         JButton open = DbUi.accent(DbUi.button("Open in Editor", DbIcons.Kind.QUERY, "Open selected query", this::openSelected));
         JButton close = DbUi.button("Close", null, null, this::dispose);
         buttons.add(clear);
         buttons.add(delete);
+        buttons.add(export);
         buttons.add(copy);
         buttons.add(open);
         buttons.add(close);
@@ -152,6 +156,45 @@ public final class HistoryDialog extends JDialog {
             return null;
         }
         return model.entries.get(table.convertRowIndexToModel(row));
+    }
+
+    private void exportHistory() {
+        List<DbQueryHistoryEntry> entries = new ArrayList<>(model.entries);
+        if (entries.isEmpty()) {
+            info.setText(DbI18n.tr("No entries to export"));
+            return;
+        }
+        var result = net.thevpc.dbclient.core.model.QueryHistoryExportService.toResultSet(entries);
+        List<net.thevpc.dbclient.core.spi.DbResultExporter> exporters = kernel.registry().extensions(
+                net.thevpc.dbclient.core.spi.DbResultExporter.class);
+        if (exporters.isEmpty()) {
+            exporters = net.thevpc.dbclient.core.spi.ResultExporters.builtins();
+        }
+        ExportOptionsDialog optionsDialog = new ExportOptionsDialog(this, result, exporters);
+        ExportOptionsDialog.Spec spec = optionsDialog.open();
+        if (spec == null) {
+            return;
+        }
+        var exporter = spec.exporter();
+        javax.swing.JFileChooser chooser = new javax.swing.JFileChooser(kernel.config().lastDirectory());
+        chooser.setFileFilter(new FileNameExtensionFilter(exporter.label(), exporter.fileExtension()));
+        chooser.setSelectedFile(new java.io.File("query-history." + exporter.fileExtension()));
+        if (chooser.showSaveDialog(this) != javax.swing.JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+        Path target = chooser.getSelectedFile().toPath();
+        if (!target.getFileName().toString().toLowerCase(Locale.ROOT).endsWith("." + exporter.fileExtension().toLowerCase(Locale.ROOT))) {
+            target = target.resolveSibling(target.getFileName() + "." + exporter.fileExtension());
+        }
+        try {
+            var exportResult = net.thevpc.dbclient.core.model.QueryHistoryExportService.toResultSet(entries)
+                    .withColumns(spec.columns());
+            exporter.export(exportResult, target, spec.options());
+            kernel.config().lastDirectory(target.toAbsolutePath().getParent().toString());
+            info.setText(DbI18n.tr("History exported to ") + target);
+        } catch (Exception ex) {
+            DbUi.showError(this, DbI18n.tr("Export history failed"), ex);
+        }
     }
 
     private void copySelected() {
