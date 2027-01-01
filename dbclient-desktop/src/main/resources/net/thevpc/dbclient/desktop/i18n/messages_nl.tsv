@@ -445,3 +445,14 @@ Drop foreign key	Vreemde sleutel verwijderen
 Drop foreign key failed	Vreemde sleutel verwijderen mislukt
 Select a referenced table	Selecteer een verwezen tabel
 Select the same number of source and referenced columns	Selecteer evenveel bron- en verwezen kolommen
+Delete selected rows…	Geselecteerde rijen verwijderen…
+Delete rows	Rijen verwijderen
+Select one or more rows first.	Selecteer eerst een of meer rijen.
+Result is not from a single table.	Het resultaat komt niet uit één tabel.
+Cannot locate the source table for this result.	Kan de brontabel voor dit resultaat niet vinden.
+Table has no primary key; use the row editor instead.	Tabel heeft geen primaire sleutel; gebruik de rij-editor.
+No primary key columns found in this result.	Geen primaire-sleutelkolommen gevonden in dit resultaat.
+Primary key values cannot be NULL.	Primaire-sleutelwaarden mogen niet NULL zijn.
+Delete %d selected row(s) from %s?	%d geselecteerde rij(en) verwijderen uit %s?
+Deleted %d row(s) from %s	%d rij(en) verwijderd uit %s
+Delete rows failed	Rijen verwijderen mislukt

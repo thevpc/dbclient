@@ -8,6 +8,7 @@ import net.thevpc.dbclient.core.sql.SqlVariables;
 import net.thevpc.dbclient.core.session.QueryResultSet;
 import net.thevpc.dbclient.core.session.ResultColumn;
 import net.thevpc.dbclient.core.session.ResultStatistics;
+import net.thevpc.dbclient.core.session.TableRowDeleteService;
 import net.thevpc.dbclient.desktop.api.DbShell;
 
 import javax.swing.BorderFactory;
@@ -43,6 +44,7 @@ import java.awt.event.MouseEvent;
 import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
 import java.time.temporal.TemporalAccessor;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.List;
@@ -565,12 +567,15 @@ public final class ResultTablePanel extends JPanel {
         });
         JMenuItem editRow = new JMenuItem(DbI18n.tr("Edit row…"));
         editRow.addActionListener(ev -> editSelectedRow());
+        JMenuItem deleteRows = new JMenuItem(DbI18n.tr("Delete selected rows…"));
+        deleteRows.addActionListener(ev -> deleteSelectedRows());
         menu.add(copyCell);
         menu.add(copy);
         menu.add(copyHeaders);
         menu.addSeparator();
         menu.add(details);
         menu.add(editRow);
+        menu.add(deleteRows);
         menu.addSeparator();
         menu.add(filterBy);
         menu.add(filterExclude);
@@ -611,6 +616,103 @@ public final class ResultTablePanel extends JPanel {
         } catch (RuntimeException ex) {
             shell.showInfo(DbI18n.tr("Batch edit"), ex.getMessage());
         }
+    }
+
+    private void deleteSelectedRows() {
+        if (session == null) {
+            shell.showInfo(DbI18n.tr("Delete rows"), DbI18n.tr("No live session is attached to this result."));
+            return;
+        }
+        int[] viewRows = table.getSelectedRows();
+        if (viewRows.length == 0) {
+            shell.showInfo(DbI18n.tr("Delete rows"), DbI18n.tr("Select one or more rows first."));
+            return;
+        }
+        String tableName = result.columns().stream()
+                .map(ResultColumn::tableName)
+                .filter(n -> n != null && !n.isBlank())
+                .findFirst().orElse(null);
+        if (tableName == null) {
+            shell.showInfo(DbI18n.tr("Delete rows"), DbI18n.tr("Result is not from a single table."));
+            return;
+        }
+        if (sessionTables == null) {
+            try {
+                sessionTables = session.tables();
+            } catch (RuntimeException ex) {
+                sessionTables = List.of();
+            }
+        }
+        TableInfo target = sessionTables.stream()
+                .filter(t -> t.name().equalsIgnoreCase(tableName))
+                .findFirst().orElse(null);
+        if (target == null) {
+            shell.showInfo(DbI18n.tr("Delete rows"), DbI18n.tr("Cannot locate the source table for this result."));
+            return;
+        }
+        List<net.thevpc.dbclient.core.session.TableColumn> meta = session.columns(target.catalog(), target.schema(), target.name());
+        List<String> pk = meta.stream().filter(net.thevpc.dbclient.core.session.TableColumn::primaryKey).map(net.thevpc.dbclient.core.session.TableColumn::name).toList();
+        if (pk.isEmpty()) {
+            shell.showInfo(DbI18n.tr("Delete rows"), DbI18n.tr("Table has no primary key; use the row editor instead."));
+            return;
+        }
+        int[] pkIdx = new int[pk.size()];
+        for (int i = 0; i < pk.size(); i++) {
+            int found = -1;
+            for (int c = 0; c < result.columnCount(); c++) {
+                ResultColumn rc = result.columns().get(c);
+                if (pk.get(i).equalsIgnoreCase(rc.name()) || pk.get(i).equalsIgnoreCase(rc.label())) {
+                    found = c;
+                    break;
+                }
+            }
+            if (found < 0) {
+                shell.showInfo(DbI18n.tr("Delete rows"), DbI18n.tr("No primary key columns found in this result."));
+                return;
+            }
+            pkIdx[i] = found;
+        }
+        List<List<Object>> keys = new ArrayList<>();
+        for (int viewRow : viewRows) {
+            int modelRow = table.convertRowIndexToModel(viewRow);
+            List<Object> key = new ArrayList<>(pkIdx.length);
+            boolean nullable = false;
+            for (int idx : pkIdx) {
+                Object v = result.value(modelRow, idx);
+                if (v == null) {
+                    nullable = true;
+                }
+                key.add(v);
+            }
+            if (nullable) {
+                shell.showInfo(DbI18n.tr("Delete rows"), DbI18n.tr("Primary key values cannot be NULL."));
+                return;
+            }
+            keys.add(key);
+        }
+        if (!shell.confirm(DbI18n.tr("Delete rows"),
+                DbI18n.tr("Delete %d selected row(s) from %s?", viewRows.length, target.qualifiedName()))) {
+            return;
+        }
+        new javax.swing.SwingWorker<Integer, Void>() {
+            @Override
+            protected Integer doInBackground() throws Exception {
+                return TableRowDeleteService.deleteByPrimaryKeys(session, target, pk, keys);
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    int deleted = get();
+                    shell.status(DbI18n.tr("Deleted %d row(s) from %s", deleted, target.qualifiedName())
+                            + " (re-run the query to refresh)");
+                } catch (Exception ex) {
+                    Throwable cause = ex.getCause() == null ? ex : ex.getCause();
+                    shell.showError(DbI18n.tr("Delete rows failed"),
+                            cause.getMessage() == null ? cause.toString() : cause.getMessage(), cause);
+                }
+            }
+        }.execute();
     }
 
     private void editSelectedRow() {

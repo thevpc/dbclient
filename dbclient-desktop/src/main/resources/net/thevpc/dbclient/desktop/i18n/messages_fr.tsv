@@ -445,3 +445,14 @@ Drop foreign key	Supprimer la clé étrangère
 Drop foreign key failed	Échec de la suppression de la clé étrangère
 Select a referenced table	Sélectionnez une table référencée
 Select the same number of source and referenced columns	Sélectionnez le même nombre de colonnes sources et référencées
+Delete selected rows…	Supprimer les lignes sélectionnées…
+Delete rows	Supprimer des lignes
+Select one or more rows first.	Sélectionnez d’abord une ou plusieurs lignes.
+Result is not from a single table.	Le résultat ne provient pas d’une seule table.
+Cannot locate the source table for this result.	Impossible de localiser la table source de ce résultat.
+Table has no primary key; use the row editor instead.	La table n’a pas de clé primaire ; utilisez l’éditeur de ligne.
+No primary key columns found in this result.	Aucune colonne de clé primaire trouvée dans ce résultat.
+Primary key values cannot be NULL.	Les valeurs de clé primaire ne peuvent pas être NULL.
+Delete %d selected row(s) from %s?	Supprimer %d ligne(s) sélectionnée(s) de %s ?
+Deleted %d row(s) from %s	%d ligne(s) supprimée(s) de %s
+Delete rows failed	Échec de la suppression des lignes

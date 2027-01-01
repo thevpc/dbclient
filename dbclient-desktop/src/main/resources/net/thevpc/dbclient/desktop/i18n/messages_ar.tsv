@@ -445,3 +445,14 @@ Drop foreign key	حذف المفتاح الأجنبي
 Drop foreign key failed	فشل حذف المفتاح الأجنبي
 Select a referenced table	اختر جدولاً مرجعياً
 Select the same number of source and referenced columns	اختر نفس عدد أعمدة المصدر والمرجع
+Delete selected rows…	حذف الصفوف المحددة…
+Delete rows	حذف الصفوف
+Select one or more rows first.	اختر صفاً واحداً أو أكثر أولاً.
+Result is not from a single table.	النتيجة ليست من جدول واحد.
+Cannot locate the source table for this result.	تعذر تحديد الجدول المصدر لهذه النتيجة.
+Table has no primary key; use the row editor instead.	لا يوجد مفتاح أساسي للجدول؛ استخدم محرر الصف بدلاً من ذلك.
+No primary key columns found in this result.	لم يتم العثور على أعمدة مفتاح أساسي في هذه النتيجة.
+Primary key values cannot be NULL.	لا يمكن أن تكون قيم المفتاح الأساسي NULL.
+Delete %d selected row(s) from %s?	حذف %d صف (صفوف) محددة من %s؟
+Deleted %d row(s) from %s	تم حذف %d صف (صفوف) من %s
+Delete rows failed	فشل حذف الصفوف

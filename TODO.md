@@ -100,3 +100,4 @@ Legend: `[ ]` pending, `[~]` partial, `[x]` done.
 - [x] Create/drop index dialog and index DDL generation
 - [x] Filter result rows by or excluding the selected cell value
 - [x] Create/drop foreign key dialog and foreign-key DDL generation
+- [x] Delete selected result rows by primary key in a transaction

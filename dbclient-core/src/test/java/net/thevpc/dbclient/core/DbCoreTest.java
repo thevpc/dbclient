@@ -1140,4 +1140,35 @@ class DbCoreTest {
             assertFalse(session.foreignKeys(child).stream().anyMatch(f -> f.name().equalsIgnoreCase("fk_child_parent")));
         }
     }
+
+    @Test
+    void deleteRowsByPrimaryKeyInTransaction() throws Exception {
+        DbClientRegistry registry = new DbClientRegistry();
+        new CoreDbPlugin().init(new DbClientContext(registry, new DbConfig(null)));
+        DbDriverManager dm = new DbDriverManager(registry);
+        DbConnectionInfo info = new DbConnectionInfo("hdel", "H2 Delete", "h2",
+                "jdbc:h2:mem:dbclient_row_delete;DB_CLOSE_DELAY=-1", "sa", "", true, false, "blue");
+        try (JdbcSession session = JdbcSession.open(info, dm)) {
+            var setup = session.executeScript("""
+                    create table del_simple(id int primary key, name varchar(30));
+                    insert into del_simple values (1,'A'),(2,'B'),(3,'C');
+                    create table del_comp(a int, b int, note varchar(20), primary key (a, b));
+                    insert into del_comp values (1,1,'x'),(1,2,'y'),(2,1,'z');
+                    """, 10, 10);
+            assertTrue(setup.success(), setup::error);
+            TableInfo simple = session.tables().stream().filter(t -> t.name().equalsIgnoreCase("DEL_SIMPLE")).findFirst().orElseThrow();
+            int deleted = net.thevpc.dbclient.core.session.TableRowDeleteService.deleteByPrimaryKeys(
+                    session, simple, List.of("ID"), List.of(List.of(1), List.of(3)));
+            assertEquals(2, deleted);
+            var q = session.executeScript("select id from del_simple order by id", 10, 10);
+            assertEquals(1, q.lastResult().rowCount());
+            assertEquals(2, ((Number) q.lastResult().value(0, 0)).intValue());
+            TableInfo comp = session.tables().stream().filter(t -> t.name().equalsIgnoreCase("DEL_COMP")).findFirst().orElseThrow();
+            int d2 = net.thevpc.dbclient.core.session.TableRowDeleteService.deleteByPrimaryKeys(
+                    session, comp, List.of("A", "B"), List.of(List.of(1, 2)));
+            assertEquals(1, d2);
+            var q2 = session.executeScript("select count(*) from del_comp", 10, 10);
+            assertEquals(2L, ((Number) q2.lastResult().value(0, 0)).longValue());
+        }
+    }
 }

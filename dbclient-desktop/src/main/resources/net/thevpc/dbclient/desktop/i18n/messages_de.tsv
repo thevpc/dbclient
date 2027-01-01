@@ -445,3 +445,14 @@ Drop foreign key	Fremdschlüssel löschen
 Drop foreign key failed	Löschen des Fremdschlüssels fehlgeschlagen
 Select a referenced table	Referenzierte Tabelle auswählen
 Select the same number of source and referenced columns	Gleich viele Quell- und Referenzspalten auswählen
+Delete selected rows…	Ausgewählte Zeilen löschen…
+Delete rows	Zeilen löschen
+Select one or more rows first.	Wählen Sie zuerst eine oder mehrere Zeilen aus.
+Result is not from a single table.	Das Ergebnis stammt nicht aus einer einzelnen Tabelle.
+Cannot locate the source table for this result.	Quelltabelle dieses Ergebnisses kann nicht gefunden werden.
+Table has no primary key; use the row editor instead.	Tabelle hat keinen Primärschlüssel; verwenden Sie stattdessen den Zeileneditor.
+No primary key columns found in this result.	Keine Primärschlüsselspalten in diesem Ergebnis gefunden.
+Primary key values cannot be NULL.	Primärschlüsselwerte dürfen nicht NULL sein.
+Delete %d selected row(s) from %s?	%d ausgewählte Zeile(n) aus %s löschen?
+Deleted %d row(s) from %s	%d Zeile(n) aus %s gelöscht
+Delete rows failed	Zeilen löschen fehlgeschlagen
