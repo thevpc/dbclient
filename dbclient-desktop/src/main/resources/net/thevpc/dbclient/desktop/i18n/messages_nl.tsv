@@ -329,3 +329,18 @@ Create or select a connection in the toolbar before running SQL.	Maak of selecte
 Connection '	Verbinding '
 
 Connection '%s' is marked read-only.	Verbinding '%s' is alleen-lezen.
+Import preview & column mapping	Importvoorbeeld & kolomtoewijzing
+File preview	Bestandsvoorbeeld
+Column mapping	Kolomtoewijzing
+Loading preview…	Voorbeeld laden…
+Preview failed: 	Voorbeeld mislukt: 
+Preview is not supported for this format	Voorbeeld wordt niet ondersteund voor dit formaat
+Apply Mapping	Toewijzing toepassen
+Preview & Map…	Voorbeeld & toewijzen…
+Encoding	Codering
+Automatic mapping	Automatische toewijzing
+Custom mapping	Aangepaste toewijzing
+Column mapping ready	Kolomtoewijzing gereed
+Target column mapped more than once: 	Doelkolom meer dan één keer toegewezen: 
+Select a connection, table, format and file first	Selecteer eerst een verbinding, tabel, formaat en bestand
+Loading tables…	Tabellen laden…

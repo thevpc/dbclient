@@ -28,4 +28,13 @@ public interface DbTableImporter extends DbIdentified, DbOrdered {
 
     int importFile(JdbcSession session, String table, Path file, boolean hasHeader,
                    Map<String, Object> options) throws IOException, SQLException;
+
+    /**
+     * Returns a small preview of the source file for preview/mapping UI, or {@code null} when
+     * the importer does not support previews. {@code options} are the same format options used
+     * for import (for CSV: delimiter, encoding).
+     */
+    default ImportPreview preview(Path file, boolean hasHeader, Map<String, Object> options, int maxRows) throws IOException {
+        return null;
+    }
 }

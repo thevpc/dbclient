@@ -329,3 +329,18 @@ Create or select a connection in the toolbar before running SQL.	Créez ou séle
 Connection '	La connexion '
 
 Connection '%s' is marked read-only.	La connexion '%s' est en lecture seule.
+Import preview & column mapping	Aperçu de l’importation et mappage des colonnes
+File preview	Aperçu du fichier
+Column mapping	Mappage des colonnes
+Loading preview…	Chargement de l’aperçu…
+Preview failed: 	Échec de l’aperçu : 
+Preview is not supported for this format	L’aperçu n’est pas pris en charge pour ce format
+Apply Mapping	Appliquer le mappage
+Preview & Map…	Aperçu et mappage…
+Encoding	Encodage
+Automatic mapping	Mappage automatique
+Custom mapping	Mappage personnalisé
+Column mapping ready	Mappage des colonnes prêt
+Target column mapped more than once: 	Colonne cible mappée plusieurs fois : 
+Select a connection, table, format and file first	Sélectionnez d’abord une connexion, une table, un format et un fichier
+Loading tables…	Chargement des tables…

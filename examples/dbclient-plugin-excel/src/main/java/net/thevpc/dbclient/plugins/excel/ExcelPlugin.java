@@ -5,6 +5,7 @@ import net.thevpc.dbclient.core.session.QueryResultSet;
 import net.thevpc.dbclient.core.session.ResultColumn;
 import net.thevpc.dbclient.core.spi.DbResultExporter;
 import net.thevpc.dbclient.core.spi.DbTableImporter;
+import net.thevpc.dbclient.core.spi.ImportPreview;
 import net.thevpc.dbclient.core.session.JdbcSession;
 import net.thevpc.dbclient.core.sql.CsvImporter;
 import net.thevpc.dbclient.desktop.DbDesktopContext;
@@ -166,10 +167,43 @@ public final class ExcelPlugin implements DbDesktopPlugin {
         @Override
         public int importFile(JdbcSession session, String table, Path file, boolean hasHeader,
                               Map<String, Object> options) throws IOException, SQLException {
+            List<List<String>> records = readRecords(file);
+            if (records.isEmpty()) {
+                return 0;
+            }
+            return CsvImporter.importRecords(session, table, records, hasHeader, true, mapping(options));
+        }
+
+        @Override
+        public ImportPreview preview(Path file, boolean hasHeader, Map<String, Object> options, int maxRows)
+                throws IOException {
+            List<List<String>> records = readRecords(file);
+            int width = records.isEmpty() ? 0 : records.get(0).size();
+            List<String> columns = new ArrayList<>();
+            int start = 0;
+            if (hasHeader && !records.isEmpty()) {
+                for (int i = 0; i < width; i++) {
+                    String h = i < records.get(0).size() ? records.get(0).get(i).trim() : "";
+                    columns.add(h.isEmpty() ? "Column " + (i + 1) : h);
+                }
+                start = 1;
+            } else {
+                for (int i = 0; i < width; i++) {
+                    columns.add("Column " + (i + 1));
+                }
+            }
+            List<List<String>> rows = new ArrayList<>();
+            for (int r = start; r < records.size() && rows.size() < (maxRows <= 0 ? 25 : maxRows); r++) {
+                rows.add(records.get(r));
+            }
+            return new ImportPreview(columns, rows);
+        }
+
+        private static List<List<String>> readRecords(Path file) throws IOException {
             List<List<String>> records = new ArrayList<>();
             try (InputStream in = Files.newInputStream(file); Workbook workbook = WorkbookFactory.create(in)) {
                 if (workbook.getNumberOfSheets() == 0) {
-                    return 0;
+                    return records;
                 }
                 Sheet sheet = workbook.getSheetAt(0);
                 DataFormatter formatter = new DataFormatter();
@@ -191,7 +225,7 @@ public final class ExcelPlugin implements DbDesktopPlugin {
                     records.add(values);
                 }
                 if (maxCols == 0) {
-                    return 0;
+                    return records;
                 }
                 for (List<String> rec : records) {
                     while (rec.size() < maxCols) {
@@ -199,7 +233,29 @@ public final class ExcelPlugin implements DbDesktopPlugin {
                     }
                 }
             }
-            return CsvImporter.importRecords(session, table, records, hasHeader, true);
+            return records;
+        }
+
+        private static Map<Integer, String> mapping(Map<String, Object> options) {
+            Object raw = options == null ? null : options.get("columnMapping");
+            if (!(raw instanceof Map<?, ?> map) || map.isEmpty()) {
+                return null;
+            }
+            Map<Integer, String> out = new java.util.LinkedHashMap<>();
+            for (Map.Entry<?, ?> e : map.entrySet()) {
+                if (e.getKey() == null || e.getValue() == null) {
+                    continue;
+                }
+                try {
+                    int idx = e.getKey() instanceof Number n ? n.intValue() : Integer.parseInt(e.getKey().toString().trim());
+                    String target = e.getValue().toString().trim();
+                    if (idx >= 0 && !target.isEmpty()) {
+                        out.put(idx, target);
+                    }
+                } catch (RuntimeException ignored) {
+                }
+            }
+            return out.isEmpty() ? null : out;
         }
     }
 }

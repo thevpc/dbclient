@@ -329,3 +329,18 @@ Create or select a connection in the toolbar before running SQL.	Erstellen oder 
 Connection '	Verbindung '
 
 Connection '%s' is marked read-only.	Verbindung '%s' ist schreibgeschützt.
+Import preview & column mapping	Importvorschau & Spaltenzuordnung
+File preview	Dateivorschau
+Column mapping	Spaltenzuordnung
+Loading preview…	Vorschau wird geladen…
+Preview failed: 	Vorschau fehlgeschlagen: 
+Preview is not supported for this format	Vorschau wird für dieses Format nicht unterstützt
+Apply Mapping	Zuordnung anwenden
+Preview & Map…	Vorschau & Zuordnung…
+Encoding	Kodierung
+Automatic mapping	Automatische Zuordnung
+Custom mapping	Benutzerdefinierte Zuordnung
+Column mapping ready	Spaltenzuordnung bereit
+Target column mapped more than once: 	Zielspalte mehrfach zugeordnet: 
+Select a connection, table, format and file first	Wählen Sie zuerst Verbindung, Tabelle, Format und Datei aus
+Loading tables…	Tabellen werden geladen…

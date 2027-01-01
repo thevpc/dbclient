@@ -2,6 +2,7 @@ package net.thevpc.dbclient.desktop.ui;
 
 import net.thevpc.dbclient.core.model.DbConnectionInfo;
 import net.thevpc.dbclient.core.session.JdbcSession;
+import net.thevpc.dbclient.core.session.TableColumn;
 import net.thevpc.dbclient.core.session.TableInfo;
 import net.thevpc.dbclient.core.spi.DbTableImporter;
 import net.thevpc.dbclient.desktop.DbClientKernel;
@@ -19,6 +20,8 @@ import javax.swing.JTextField;
 import javax.swing.SwingWorker;
 import javax.swing.border.EmptyBorder;
 import javax.swing.filechooser.FileNameExtensionFilter;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
@@ -30,6 +33,7 @@ import java.awt.Window;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -44,7 +48,11 @@ public final class ImportDataDialog extends JDialog {
     private final JCheckBox headerCheck = new JCheckBox(DbI18n.tr("First row contains column names"), true);
     private final JCheckBox emptyAsNullCheck = new JCheckBox(DbI18n.tr("Treat empty values as NULL"), true);
     private final JComboBox<String> delimiterCombo = new JComboBox<>(new String[]{"Comma (,)", "Semicolon (;)", "Tab", "Pipe (|)"});
+    private final JComboBox<String> encodingCombo = new JComboBox<>(new String[]{
+            "UTF-8", "ISO-8859-1", "windows-1252", "UTF-16", "UTF-16LE", "UTF-16BE"});
+    private final JLabel mappingLabel = DbUi.mutedLabel("Automatic mapping");
     private final JLabel statusLabel = DbUi.mutedLabel(" ");
+    private Map<Integer, String> columnMapping;
     private final JButton importButton = DbUi.accent(DbUi.button("Import", DbIcons.Kind.EXPORT, "Import rows", this::startImport));
     private JPanel csvOptions;
 
@@ -98,7 +106,10 @@ public final class ImportDataDialog extends JDialog {
                 return super.getListCellRendererComponent(list, text, index, isSelected, cellHasFocus);
             }
         });
-        importerCombo.addActionListener(e -> updateImporterOptions());
+        importerCombo.addActionListener(e -> {
+            updateImporterOptions();
+            clearMapping();
+        });
         addRow(form, gc, row++, "Format", importerCombo);
         addRow(form, gc, row++, "Table", tableCombo);
 
@@ -108,17 +119,14 @@ public final class ImportDataDialog extends JDialog {
         filePanel.add(DbUi.button("Browse…", DbIcons.Kind.OPEN, null, this::chooseFile), BorderLayout.EAST);
         addRow(form, gc, row++, "File", filePanel);
 
-        csvOptions = new JPanel(new GridBagLayout());
+        csvOptions = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
         csvOptions.setOpaque(false);
-        GridBagConstraints cgc = new GridBagConstraints();
-        cgc.insets = new Insets(4, 0, 4, 10);
-        cgc.anchor = GridBagConstraints.WEST;
-        cgc.gridx = 0;
-        cgc.gridy = 0;
-        csvOptions.add(delimiterCombo, cgc);
+        csvOptions.add(delimiterCombo);
         delimiterCombo.setPreferredSize(new Dimension(150, 28));
-        cgc.gridx = 1;
-        csvOptions.add(emptyAsNullCheck, cgc);
+        csvOptions.add(DbUi.mutedLabel("Encoding"));
+        encodingCombo.setPreferredSize(new Dimension(130, 28));
+        csvOptions.add(encodingCombo);
+        csvOptions.add(emptyAsNullCheck);
         emptyAsNullCheck.setOpaque(false);
         emptyAsNullCheck.setForeground(DbTheme.text());
         addRow(form, gc, row++, "Format options", csvOptions);
@@ -129,6 +137,12 @@ public final class ImportDataDialog extends JDialog {
         headerCheck.setForeground(DbTheme.text());
         checks.add(headerCheck);
         addRow(form, gc, row++, "Header", checks);
+
+        JPanel mappingRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        mappingRow.setOpaque(false);
+        mappingRow.add(DbUi.smallButton("Preview & Map…", DbIcons.Kind.TABLE, "Preview the file and map source columns", this::previewAndMap));
+        mappingRow.add(mappingLabel);
+        addRow(form, gc, row++, "Column mapping", mappingRow);
         content.add(form, BorderLayout.CENTER);
 
         JPanel footer = new JPanel(new BorderLayout());
@@ -144,13 +158,113 @@ public final class ImportDataDialog extends JDialog {
 
         setContentPane(content);
         getRootPane().setDefaultButton(importButton);
-        setSize(680, 420);
+        setSize(760, 480);
         setLocationRelativeTo(owner);
         DbUi.enableEscapeClose(this);
         updateImporterOptions();
         if (connectionCombo.getSelectedItem() != null) {
             loadTables();
         }
+        fileField.getDocument().addDocumentListener(new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent e) {
+                clearMapping();
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent e) {
+                clearMapping();
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent e) {
+                clearMapping();
+            }
+        });
+        headerCheck.addItemListener(e -> clearMapping());
+        tableCombo.addActionListener(e -> clearMapping());
+    }
+
+    private void clearMapping() {
+        columnMapping = null;
+        if (mappingLabel != null) {
+            mappingLabel.setForeground(DbTheme.textMuted());
+            mappingLabel.setText(DbI18n.tr("Automatic mapping"));
+        }
+    }
+
+    private char selectedDelimiter() {
+        return switch (delimiterCombo.getSelectedIndex()) {
+            case 1 -> ';';
+            case 2 -> '\t';
+            case 3 -> '|';
+            default -> ',';
+        };
+    }
+
+    private Map<String, Object> importOptions(boolean includeMapping) {
+        Map<String, Object> options = new HashMap<>();
+        options.put("delimiter", selectedDelimiter());
+        options.put("emptyAsNull", emptyAsNullCheck.isSelected());
+        Object enc = encodingCombo.getSelectedItem();
+        options.put("encoding", enc == null ? "UTF-8" : enc.toString());
+        if (includeMapping && columnMapping != null && !columnMapping.isEmpty()) {
+            options.put("columnMapping", new LinkedHashMap<>(columnMapping));
+        }
+        return options;
+    }
+
+    private void previewAndMap() {
+        DbConnectionInfo info = (DbConnectionInfo) connectionCombo.getSelectedItem();
+        TableInfo table = (TableInfo) tableCombo.getSelectedItem();
+        DbTableImporter importer = (DbTableImporter) importerCombo.getSelectedItem();
+        String pathText = fileField.getText().trim();
+        if (info == null || table == null || importer == null || pathText.isEmpty()) {
+            status("Select a connection, table, format and file first", true);
+            return;
+        }
+        Path file = Path.of(pathText);
+        if (!Files.isRegularFile(file)) {
+            status("File not found: " + pathText, true);
+            return;
+        }
+        boolean header = headerCheck.isSelected();
+        Map<String, Object> options = importOptions(false);
+        status("Loading preview…", false);
+        new SwingWorker<List<TableColumn>, Void>() {
+            @Override
+            protected List<TableColumn> doInBackground() {
+                JdbcSession session = shell.ensureConnected(info.id());
+                return session.columns(table.catalog(), table.schema(), table.name());
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    List<TableColumn> columns = get();
+                    ImportPreviewDialog dialog = new ImportPreviewDialog(
+                            javax.swing.SwingUtilities.getWindowAncestor(ImportDataDialog.this),
+                            importer, file, header, options, columns);
+                    Map<Integer, String> mapping = dialog.open();
+                    if (mapping != null) {
+                        columnMapping = mapping.isEmpty() ? null : new LinkedHashMap<>(mapping);
+                        if (columnMapping == null) {
+                            mappingLabel.setForeground(DbTheme.textMuted());
+                            mappingLabel.setText(DbI18n.tr("Automatic mapping"));
+                        } else {
+                            mappingLabel.setForeground(DbTheme.accent());
+                            mappingLabel.setText(DbI18n.tr("Custom mapping") + " (" + columnMapping.size() + ")");
+                        }
+                        status("Column mapping ready", false);
+                    } else {
+                        status(" ", false);
+                    }
+                } catch (Exception e) {
+                    Throwable cause = e.getCause() == null ? e : e.getCause();
+                    status("Preview failed: " + (cause.getMessage() == null ? cause.toString() : cause.getMessage()), true);
+                }
+            }
+        }.execute();
     }
 
     private void updateImporterOptions() {
@@ -248,16 +362,8 @@ public final class ImportDataDialog extends JDialog {
             status("File not found: " + pathText, true);
             return;
         }
-        char delimiter = switch (delimiterCombo.getSelectedIndex()) {
-            case 1 -> ';';
-            case 2 -> '\t';
-            case 3 -> '|';
-            default -> ',';
-        };
         boolean header = headerCheck.isSelected();
-        Map<String, Object> options = new HashMap<>();
-        options.put("delimiter", delimiter);
-        options.put("emptyAsNull", emptyAsNullCheck.isSelected());
+        Map<String, Object> options = importOptions(true);
         importButton.setEnabled(false);
         status("Importing…", false);
         new SwingWorker<Integer, Void>() {

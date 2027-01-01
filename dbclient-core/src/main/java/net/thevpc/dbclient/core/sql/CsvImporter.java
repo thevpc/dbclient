@@ -4,8 +4,11 @@ import net.thevpc.dbclient.core.DbClientException;
 import net.thevpc.dbclient.core.session.JdbcSession;
 import net.thevpc.dbclient.core.session.TableColumn;
 
+import net.thevpc.dbclient.core.spi.ImportPreview;
+
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -16,8 +19,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /** Imports a CSV file into an existing table using prepared-statement batches. */
 public final class CsvImporter {
@@ -26,32 +31,108 @@ public final class CsvImporter {
 
     public static int importCsv(JdbcSession session, String table, Path file,
                                 boolean hasHeader, char delimiter, boolean emptyAsNull) throws IOException, SQLException {
-        List<List<String>> records = parse(Files.readString(file, StandardCharsets.UTF_8), delimiter);
-        return importRecords(session, table, records, hasHeader, emptyAsNull);
+        return importCsv(session, table, file, hasHeader, delimiter, emptyAsNull, StandardCharsets.UTF_8, null);
+    }
+
+    public static int importCsv(JdbcSession session, String table, Path file,
+                                boolean hasHeader, char delimiter, boolean emptyAsNull,
+                                Charset charset, Map<Integer, String> columnMapping) throws IOException, SQLException {
+        List<List<String>> records = parse(readText(file, charset), delimiter);
+        return importRecords(session, table, records, hasHeader, emptyAsNull, columnMapping);
+    }
+
+    /** Reads a text file honoring the requested charset and stripping a leading UTF BOM. */
+    public static String readText(Path file, Charset charset) throws IOException {
+        Charset cs = charset == null ? StandardCharsets.UTF_8 : charset;
+        String text = Files.readString(file, cs);
+        if (!text.isEmpty() && text.charAt(0) == '\uFEFF') {
+            text = text.substring(1);
+        }
+        return text;
+    }
+
+    /** Parses a delimited file and returns a small preview. */
+    public static ImportPreview preview(Path file, boolean hasHeader, char delimiter, Charset charset, int maxRows)
+            throws IOException {
+        List<List<String>> records = parse(readText(file, charset), delimiter);
+        int width = 0;
+        for (List<String> rec : records) {
+            width = Math.max(width, rec.size());
+        }
+        List<String> columns = new ArrayList<>();
+        int start = 0;
+        if (hasHeader && !records.isEmpty()) {
+            List<String> header = records.get(0);
+            for (int i = 0; i < width; i++) {
+                String h = i < header.size() ? header.get(i).trim() : "";
+                columns.add(h.isEmpty() ? "Column " + (i + 1) : h);
+            }
+            start = 1;
+        } else {
+            for (int i = 0; i < width; i++) {
+                columns.add("Column " + (i + 1));
+            }
+        }
+        int limit = maxRows <= 0 ? 25 : maxRows;
+        List<List<String>> rows = new ArrayList<>();
+        for (int r = start; r < records.size() && rows.size() < limit; r++) {
+            rows.add(records.get(r));
+        }
+        return new ImportPreview(columns, rows);
     }
 
     public static int importRecords(JdbcSession session, String table, List<List<String>> records,
                                     boolean hasHeader, boolean emptyAsNull) throws SQLException {
+        return importRecords(session, table, records, hasHeader, emptyAsNull, null);
+    }
+
+    public static int importRecords(JdbcSession session, String table, List<List<String>> records,
+                                    boolean hasHeader, boolean emptyAsNull,
+                                    Map<Integer, String> columnMapping) throws SQLException {
         if (records.isEmpty()) {
             return 0;
         }
-        List<String> headers;
+        List<String> headers = new ArrayList<>();
+        List<Integer> sourceIndexes = new ArrayList<>();
         int startRow;
         List<TableColumn> tableColumns = session.columns(table);
-        if (hasHeader) {
-            headers = new ArrayList<>();
-            for (String rawHeader : records.get(0)) {
-                String h = rawHeader.trim();
+        if (columnMapping != null && !columnMapping.isEmpty()) {
+            java.util.Set<String> seen = new java.util.HashSet<>();
+            List<Map.Entry<Integer, String>> entries = new ArrayList<>(new LinkedHashMap<>(columnMapping).entrySet());
+            entries.sort(Map.Entry.comparingByKey());
+            for (Map.Entry<Integer, String> e : entries) {
+                int src = e.getKey() == null ? -1 : e.getKey();
+                String targetName = e.getValue() == null ? "" : e.getValue().trim();
+                if (src < 0 || targetName.isEmpty()) {
+                    continue;
+                }
+                TableColumn match = tableColumns.stream()
+                        .filter(c -> c.name().equalsIgnoreCase(targetName)).findFirst().orElse(null);
+                String resolved = match != null ? match.name() : targetName;
+                if (!seen.add(resolved.toLowerCase(Locale.ROOT))) {
+                    throw new DbClientException("Target column '" + resolved + "' is mapped more than once");
+                }
+                sourceIndexes.add(src);
+                headers.add(resolved);
+            }
+            startRow = hasHeader ? 1 : 0;
+        } else if (hasHeader) {
+            for (int i = 0; i < records.get(0).size(); i++) {
+                String h = records.get(0).get(i).trim();
                 TableColumn match = tableColumns.stream()
                         .filter(c -> c.name().equalsIgnoreCase(h)).findFirst().orElse(null);
                 headers.add(match != null ? match.name() : h);
+                sourceIndexes.add(i);
             }
             startRow = 1;
         } else {
             if (tableColumns.isEmpty()) {
                 throw new DbClientException("Cannot determine columns for table '" + table + "'");
             }
-            headers = tableColumns.stream().map(TableColumn::name).toList();
+            for (int i = 0; i < tableColumns.size(); i++) {
+                headers.add(tableColumns.get(i).name());
+                sourceIndexes.add(i);
+            }
             startRow = 0;
         }
         if (headers.isEmpty()) {
@@ -92,7 +173,8 @@ public final class CsvImporter {
                     continue;
                 }
                 for (int c = 0; c < headers.size(); c++) {
-                    String raw = c < rec.size() ? rec.get(c) : "";
+                    int srcIdx = sourceIndexes.get(c);
+                    String raw = srcIdx >= 0 && srcIdx < rec.size() ? rec.get(srcIdx) : "";
                     if (emptyAsNull && raw.isEmpty()) {
                         ps.setNull(c + 1, types.get(c));
                     } else {

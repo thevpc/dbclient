@@ -329,3 +329,18 @@ Create or select a connection in the toolbar before running SQL.	أنشئ أو �
 Connection '	الاتصال '
 
 Connection '%s' is marked read-only.	الاتصال '%s' للقراءة فقط.
+Import preview & column mapping	معاينة الاستيراد وتعيين الأعمدة
+File preview	معاينة الملف
+Column mapping	تعيين الأعمدة
+Loading preview…	جارٍ تحميل المعاينة…
+Preview failed: 	فشلت المعاينة: 
+Preview is not supported for this format	المعاينة غير مدعومة لهذا التنسيق
+Apply Mapping	تطبيق التعيين
+Preview & Map…	معاينة وتعيين…
+Encoding	الترميز
+Automatic mapping	تعيين تلقائي
+Custom mapping	تعيين مخصص
+Column mapping ready	تعيين الأعمدة جاهز
+Target column mapped more than once: 	تم تعيين العمود الهدف أكثر من مرة: 
+Select a connection, table, format and file first	اختر الاتصال والجدول والتنسيق والملف أولاً
+Loading tables…	جارٍ تحميل الجداول…

@@ -26,6 +26,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -671,5 +672,51 @@ class DbCoreTest {
         var merged = net.thevpc.dbclient.core.plugin.DbPluginCatalog.load(custom);
         assertTrue(merged.stream().anyMatch(e -> e.id().equals("custom") && e.coordinate().equals("com.acme:custom-plugin:2.0.0")));
         assertTrue(merged.stream().anyMatch(e -> e.id().equals("hello")));
+    }
+
+    @Test
+    void csvPreviewEncodingAndColumnMappingImport() throws Exception {
+        DbClientRegistry registry = new DbClientRegistry();
+        new CoreDbPlugin().init(new DbClientContext(registry, new DbConfig(null)));
+        DbDriverManager dm = new DbDriverManager(registry);
+        DbConnectionInfo info = new DbConnectionInfo("himpmap", "H2 Import Map", "h2",
+                "jdbc:h2:mem:dbclient_import_map;DB_CLOSE_DELAY=-1", "sa", "", true, false, "blue");
+        Path csv = Files.createTempFile("dbclient-import-map-", ".csv");
+        Files.writeString(csv, "Prénom;Nom;Ignored\nÉlodie;Durand;x\nLinus;Torvalds;y\n",
+                java.nio.charset.Charset.forName("ISO-8859-1"));
+        try (JdbcSession session = JdbcSession.open(info, dm)) {
+            var setup = session.executeScript("create table mapped_people(first_name varchar(50), last_name varchar(50))", 10, 10);
+            assertTrue(setup.success(), setup::error);
+            var importer = new net.thevpc.dbclient.core.spi.CsvTableImporter();
+            Map<String, Object> previewOptions = new java.util.HashMap<>();
+            previewOptions.put("delimiter", ';');
+            previewOptions.put("encoding", "ISO-8859-1");
+            var preview = importer.preview(csv, true, previewOptions, 5);
+            assertNotNull(preview);
+            assertEquals(List.of("Prénom", "Nom", "Ignored"), preview.sourceColumns());
+            assertEquals(2, preview.rows().size());
+            assertEquals("Élodie", preview.rows().get(0).get(0));
+
+            Map<String, Object> options = new java.util.HashMap<>(previewOptions);
+            Map<Integer, String> mapping = new java.util.LinkedHashMap<>();
+            mapping.put(0, "first_name");
+            mapping.put(1, "last_name");
+            options.put("columnMapping", mapping);
+            int count = importer.importFile(session, "PUBLIC.MAPPED_PEOPLE", csv, true, options);
+            assertEquals(2, count);
+            var q = session.executeScript("select first_name, last_name from mapped_people order by first_name", 10, 10);
+            assertTrue(q.success(), q::error);
+            assertEquals("Linus", q.lastResult().value(0, 0));
+            assertEquals("Torvalds", q.lastResult().value(0, 1));
+            assertEquals("Élodie", q.lastResult().value(1, 0));
+            assertEquals("Durand", q.lastResult().value(1, 1));
+
+            // duplicate target mapping is rejected clearly
+            Map<Integer, String> bad = new java.util.LinkedHashMap<>();
+            bad.put(0, "first_name");
+            bad.put(1, "first_name");
+            assertThrows(RuntimeException.class, () -> net.thevpc.dbclient.core.sql.CsvImporter.importRecords(
+                    session, "PUBLIC.MAPPED_PEOPLE", List.of(List.of("A", "B")), false, true, bad));
+        }
     }
 }
