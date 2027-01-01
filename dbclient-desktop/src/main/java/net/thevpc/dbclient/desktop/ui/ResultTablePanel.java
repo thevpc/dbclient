@@ -48,6 +48,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.List;
+import java.util.Map;
 
 /** Modern, sortable and filterable grid for one {@link QueryResultSet}. */
 public final class ResultTablePanel extends JPanel {
@@ -585,6 +586,8 @@ public final class ResultTablePanel extends JPanel {
         });
         JMenuItem editRow = new JMenuItem(DbI18n.tr("Edit row…"));
         editRow.addActionListener(ev -> editSelectedRow());
+        JMenuItem duplicateRow = new JMenuItem(DbI18n.tr("Duplicate row…"));
+        duplicateRow.addActionListener(ev -> duplicateSelectedRow());
         JMenuItem deleteRows = new JMenuItem(DbI18n.tr("Delete selected rows…"));
         deleteRows.addActionListener(ev -> deleteSelectedRows());
         menu.add(copyCell);
@@ -593,6 +596,7 @@ public final class ResultTablePanel extends JPanel {
         menu.addSeparator();
         menu.add(details);
         menu.add(editRow);
+        menu.add(duplicateRow);
         menu.add(deleteRows);
         menu.addSeparator();
         menu.add(filterBy);
@@ -635,6 +639,51 @@ public final class ResultTablePanel extends JPanel {
         } catch (RuntimeException ex) {
             shell.showInfo(DbI18n.tr("Batch edit"), ex.getMessage());
         }
+    }
+
+    private void duplicateSelectedRow() {
+        if (session == null) {
+            shell.showInfo(DbI18n.tr("Duplicate Row"), DbI18n.tr("No live session is attached to this result."));
+            return;
+        }
+        int viewRow = table.getSelectedRow();
+        if (viewRow < 0) {
+            shell.showInfo(DbI18n.tr("Duplicate Row"), DbI18n.tr("Select one or more rows first."));
+            return;
+        }
+        String tableName = result.columns().stream()
+                .map(ResultColumn::tableName)
+                .filter(n -> n != null && !n.isBlank())
+                .findFirst().orElse(null);
+        if (tableName == null) {
+            shell.showInfo(DbI18n.tr("Duplicate Row"), DbI18n.tr("Result is not from a single table."));
+            return;
+        }
+        if (sessionTables == null) {
+            try {
+                sessionTables = session.tables();
+            } catch (RuntimeException ex) {
+                sessionTables = List.of();
+            }
+        }
+        TableInfo target = sessionTables.stream()
+                .filter(t -> t.name().equalsIgnoreCase(tableName))
+                .findFirst().orElse(null);
+        if (target == null) {
+            shell.showInfo(DbI18n.tr("Duplicate Row"), DbI18n.tr("Cannot locate the source table for this result."));
+            return;
+        }
+        int modelRow = table.convertRowIndexToModel(viewRow);
+        Map<String, Object> values = new java.util.LinkedHashMap<>();
+        for (int c = 0; c < result.columnCount(); c++) {
+            ResultColumn rc = result.columns().get(c);
+            String name = rc.name() == null || rc.name().isBlank() ? rc.label() : rc.name();
+            if (name != null && !name.isBlank()) {
+                values.put(name, result.value(modelRow, c));
+            }
+        }
+        new InsertRowDialog(javax.swing.SwingUtilities.getWindowAncestor(this),
+                shell, session, target, values).setVisible(true);
     }
 
     private void deleteSelectedRows() {

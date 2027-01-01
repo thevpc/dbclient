@@ -106,3 +106,4 @@ Legend: `[ ]` pending, `[~]` partial, `[x]` done.
 - [x] Database object search across tables, views, columns, routines, sequences and triggers
 - [x] SQL editor go-to-line command (Ctrl+G)
 - [x] Import from clipboard (load clipboard text as CSV/JSON/XML/TSON input)
+- [x] Duplicate selected result row into insert dialog with prefilled values

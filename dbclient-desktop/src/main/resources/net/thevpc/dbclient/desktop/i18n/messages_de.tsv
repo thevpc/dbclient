@@ -496,3 +496,5 @@ Load text from the system clipboard as the import file	Text aus der Systemzwisch
 Clipboard is empty	Die Zwischenablage ist leer
 Clipboard loaded	Zwischenablage geladen
 Clipboard load failed: 	Laden der Zwischenablage fehlgeschlagen: 
+Duplicate row…	Zeile duplizieren…
+Duplicate Row	Zeile duplizieren

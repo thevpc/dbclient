@@ -31,6 +31,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /** Insert a new row into a table using all of its metadata columns. */
 public final class InsertRowDialog extends JDialog {
@@ -42,14 +43,21 @@ public final class InsertRowDialog extends JDialog {
     private final JdbcSession session;
     private final TableInfo table;
     private final String qualifiedSql;
+    private final Map<String, Object> initialValues;
     private final List<FieldRow> fields = new ArrayList<>();
     private final JLabel statusLabel = DbUi.mutedLabel(" ");
 
     public InsertRowDialog(Window owner, DbShell shell, JdbcSession session, TableInfo table) {
+        this(owner, shell, session, table, Map.of());
+    }
+
+    public InsertRowDialog(Window owner, DbShell shell, JdbcSession session, TableInfo table,
+                           Map<String, Object> initialValues) {
         super(owner, DbI18n.tr("Insert Row"), ModalityType.APPLICATION_MODAL);
         this.shell = shell;
         this.session = session;
         this.table = table;
+        this.initialValues = initialValues == null ? Map.of() : new java.util.LinkedHashMap<>(initialValues);
         this.qualifiedSql = (table.schema() == null || table.schema().isBlank() ? ""
                 : session.quoteIdentifier(table.schema()) + ".")
                 + session.quoteIdentifier(table.name());
@@ -94,6 +102,21 @@ public final class InsertRowDialog extends JDialog {
             JCheckBox omit = new JCheckBox(DbI18n.tr("Omit column"));
             omit.setOpaque(false);
             omit.setForeground(DbTheme.textMuted());
+            Object initialValue = lookupInitial(c.name());
+            if (!auto && hasInitial(c.name())) {
+                if (initialValue == null) {
+                    if (c.nullable()) {
+                        useDefault.setSelected(false);
+                        nullCheck.setSelected(true);
+                    }
+                } else {
+                    useDefault.setSelected(false);
+                    nullCheck.setSelected(false);
+                    field.setText(ResultTablePanel.valueText(initialValue));
+                }
+            }
+            field.setEnabled(!useDefault.isSelected() && !nullCheck.isSelected());
+            nullCheck.setEnabled(!useDefault.isSelected());
             if (useDefault.isSelected()) {
                 field.setEnabled(false);
                 nullCheck.setEnabled(false);
@@ -152,6 +175,24 @@ public final class InsertRowDialog extends JDialog {
         content.add(footer, BorderLayout.SOUTH);
         setContentPane(content);
         getRootPane().setDefaultButton(insert);
+    }
+
+    private boolean hasInitial(String columnName) {
+        for (String key : initialValues.keySet()) {
+            if (key != null && key.equalsIgnoreCase(columnName)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private Object lookupInitial(String columnName) {
+        for (Map.Entry<String, Object> e : initialValues.entrySet()) {
+            if (e.getKey() != null && e.getKey().equalsIgnoreCase(columnName)) {
+                return e.getValue();
+            }
+        }
+        return null;
     }
 
     private void insertRow() {
