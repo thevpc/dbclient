@@ -344,3 +344,14 @@ Column mapping ready	Mappage des colonnes prêt
 Target column mapped more than once: 	Colonne cible mappée plusieurs fois : 
 Select a connection, table, format and file first	Sélectionnez d’abord une connexion, une table, un format et un fichier
 Loading tables…	Chargement des tables…
+Column Statistics	Statistiques des colonnes
+Column statistics…	Statistiques des colonnes…
+Rows	Lignes
+Non-null	Non nul
+Nulls	Nuls
+Distinct	Distincts
+Min	Min
+Max	Max
+Sum	Somme
+Avg	Moyenne
+rows	lignes

@@ -82,3 +82,7 @@ Legend: `[ ]` pending, `[~]` partial, `[x]` done.
 - [x] Sample plugins for custom result view, importer/exporter, driver, editor action
 - [x] Plugin repository/registry discovery (bundled + configurable TSV catalog)
 - [x] Legacy PRS plugin porting guide (`docs/PLUGIN_PORTING.md`)
+
+## Next — usability improvements
+- [x] Import preview with column mapping, CSV encoding selection and duplicate mapping validation
+- [x] Result column statistics dialog (counts, nulls, distinct, min/max, sum/avg) with copy

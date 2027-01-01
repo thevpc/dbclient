@@ -719,4 +719,51 @@ class DbCoreTest {
                     session, "PUBLIC.MAPPED_PEOPLE", List.of(List.of("A", "B")), false, true, bad));
         }
     }
+
+    @Test
+    void resultColumnStatistics() {
+        List<net.thevpc.dbclient.core.session.ResultColumn> cols = List.of(
+                new net.thevpc.dbclient.core.session.ResultColumn("id", "id", "INTEGER", java.sql.Types.INTEGER, 10, 0, false, null),
+                new net.thevpc.dbclient.core.session.ResultColumn("name", "name", "VARCHAR", java.sql.Types.VARCHAR, 20, 0, true, null),
+                new net.thevpc.dbclient.core.session.ResultColumn("amount", "amount", "DECIMAL", java.sql.Types.DECIMAL, 10, 2, true, null),
+                new net.thevpc.dbclient.core.session.ResultColumn("note", "note", "VARCHAR", java.sql.Types.VARCHAR, 20, 0, true, null));
+        List<Object[]> rows = List.of(
+                new Object[]{1, "Ada", new java.math.BigDecimal("10.5"), null},
+                new Object[]{2, "", new java.math.BigDecimal("20.5"), "x"},
+                new Object[]{3, "Ada", null, "y"},
+                new Object[]{4, null, new java.math.BigDecimal("5.25"), null});
+        QueryResultSet result = QueryResultSet.rows("select * from t", cols, rows, false, 2);
+        List<net.thevpc.dbclient.core.session.ResultStatistics.ColumnStats> stats =
+                net.thevpc.dbclient.core.session.ResultStatistics.compute(result);
+        assertEquals(4, stats.size());
+        var id = stats.get(0);
+        assertTrue(id.numeric());
+        assertEquals(4, id.nonNullCount());
+        assertEquals(0, id.nullCount());
+        assertEquals(4, id.distinctCount());
+        assertEquals("1", id.min());
+        assertEquals("4", id.max());
+        assertEquals(0, new java.math.BigDecimal("10").compareTo(id.sum()));
+        assertEquals(0, new java.math.BigDecimal("2.5").compareTo(id.avg()));
+        var name = stats.get(1);
+        assertFalse(name.numeric());
+        assertEquals(3, name.nonNullCount());
+        assertEquals(1, name.nullCount());
+        assertEquals(2, name.distinctCount());
+        assertEquals("", name.min());
+        assertEquals("Ada", name.max());
+        assertNull(name.sum());
+        var amount = stats.get(2);
+        assertTrue(amount.numeric());
+        assertEquals(3, amount.nonNullCount());
+        assertEquals(1, amount.nullCount());
+        assertEquals(0, new java.math.BigDecimal("36.25").compareTo(amount.sum()));
+        assertEquals(0, new java.math.BigDecimal("36.25").divide(new java.math.BigDecimal("3"), java.math.MathContext.DECIMAL64)
+                .compareTo(amount.avg()));
+        var note = stats.get(3);
+        assertEquals(2, note.nonNullCount());
+        assertEquals(2, note.nullCount());
+        assertEquals(2, note.distinctCount());
+        assertFalse(note.numeric());
+    }
 }

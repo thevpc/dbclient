@@ -344,3 +344,14 @@ Column mapping ready	تعيين الأعمدة جاهز
 Target column mapped more than once: 	تم تعيين العمود الهدف أكثر من مرة: 
 Select a connection, table, format and file first	اختر الاتصال والجدول والتنسيق والملف أولاً
 Loading tables…	جارٍ تحميل الجداول…
+Column Statistics	إحصاءات الأعمدة
+Column statistics…	إحصاءات الأعمدة…
+Rows	الصفوف
+Non-null	غير فارغ
+Nulls	القيم الفارغة
+Distinct	متميز
+Min	الأدنى
+Max	الأعلى
+Sum	المجموع
+Avg	المتوسط
+rows	صفوف

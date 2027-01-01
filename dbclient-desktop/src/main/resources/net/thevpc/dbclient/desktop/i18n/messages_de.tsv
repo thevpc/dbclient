@@ -344,3 +344,14 @@ Column mapping ready	Spaltenzuordnung bereit
 Target column mapped more than once: 	Zielspalte mehrfach zugeordnet: 
 Select a connection, table, format and file first	Wählen Sie zuerst Verbindung, Tabelle, Format und Datei aus
 Loading tables…	Tabellen werden geladen…
+Column Statistics	Spaltenstatistik
+Column statistics…	Spaltenstatistik…
+Rows	Zeilen
+Non-null	Nicht null
+Nulls	Null-Werte
+Distinct	Eindeutig
+Min	Min
+Max	Max
+Sum	Summe
+Avg	Mittelwert
+rows	Zeilen

@@ -344,3 +344,14 @@ Column mapping ready	Kolomtoewijzing gereed
 Target column mapped more than once: 	Doelkolom meer dan één keer toegewezen: 
 Select a connection, table, format and file first	Selecteer eerst een verbinding, tabel, formaat en bestand
 Loading tables…	Tabellen laden…
+Column Statistics	Kolomstatistieken
+Column statistics…	Kolomstatistieken…
+Rows	Rijen
+Non-null	Niet-null
+Nulls	Nullen
+Distinct	Uniek
+Min	Min
+Max	Max
+Sum	Som
+Avg	Gemiddelde
+rows	rijen

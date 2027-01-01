@@ -6,6 +6,7 @@ import net.thevpc.dbclient.core.session.TableInfo;
 import net.thevpc.dbclient.core.sql.SqlVariables;
 import net.thevpc.dbclient.core.session.QueryResultSet;
 import net.thevpc.dbclient.core.session.ResultColumn;
+import net.thevpc.dbclient.core.session.ResultStatistics;
 import net.thevpc.dbclient.desktop.api.DbShell;
 
 import javax.swing.BorderFactory;
@@ -123,6 +124,7 @@ public final class ResultTablePanel extends JPanel {
             right.add(DbUi.smallButton("Load more", DbIcons.Kind.PLUS, "Fetch more rows", loadMore));
         }
         right.add(DbUi.smallButton("Group", DbIcons.Kind.ROWS, "Group / pivot result in memory", this::openPivotDialog));
+        right.add(DbUi.smallButton("Stats", DbIcons.Kind.INFO, "Column statistics for this result", this::openColumnStatistics));
         right.add(DbUi.smallButton("Copy", DbIcons.Kind.COPY, "Copy selected rows (or all rows)", this::copySelection));
         if (session != null && result.columns().stream().anyMatch(c -> c.tableName() != null && !c.tableName().isBlank())) {
             right.add(DbUi.smallButton("Edit Grid", DbIcons.Kind.EDIT, "Batch edit rows in a spreadsheet-like dialog", this::openBatchEdit));
@@ -284,6 +286,12 @@ public final class ResultTablePanel extends JPanel {
         new PivotDialog(owner, shell, session, result).setVisible(true);
     }
 
+    private void openColumnStatistics() {
+        Window owner = javax.swing.SwingUtilities.getWindowAncestor(this);
+        List<ResultStatistics.ColumnStats> stats = ResultStatistics.compute(result);
+        new ColumnStatisticsDialog(owner, null, stats, result.rowCount()).setVisible(true);
+    }
+
     private void setPreset(String mode, String label) {
         presetMode = mode;
         filterField.setText("");
@@ -417,6 +425,8 @@ public final class ResultTablePanel extends JPanel {
         copyHeaders.addActionListener(ev -> copyWithHeaders());
         JMenuItem export = new JMenuItem(DbI18n.tr("Export selected rows…"));
         export.addActionListener(ev -> exportSelected());
+        JMenuItem stats = new JMenuItem(DbI18n.tr("Column statistics…"));
+        stats.addActionListener(ev -> openColumnStatistics());
         JMenuItem exportAll = new JMenuItem(DbI18n.tr("Export all rows…"));
         exportAll.addActionListener(ev -> shell.exportResult(result));
         JMenuItem details = new JMenuItem(DbI18n.tr("View cell…"));
@@ -435,6 +445,8 @@ public final class ResultTablePanel extends JPanel {
         menu.addSeparator();
         menu.add(details);
         menu.add(editRow);
+        menu.addSeparator();
+        menu.add(stats);
         menu.addSeparator();
         menu.add(export);
         menu.add(exportAll);
