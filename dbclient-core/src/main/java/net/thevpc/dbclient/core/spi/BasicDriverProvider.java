@@ -1,5 +1,8 @@
 package net.thevpc.dbclient.core.spi;
 
+import net.thevpc.dbclient.core.sql.DbDialect;
+import net.thevpc.dbclient.core.sql.DbDialects;
+
 import java.util.List;
 
 /** Simple value-based driver provider used by the built-in plugin and external plugins. */
@@ -13,6 +16,7 @@ public final class BasicDriverProvider implements DbDriverProvider {
     private final String sampleUrl;
     private final String urlTemplate;
     private final String limitStyle;
+    private final DbDialect dialect;
 
     public BasicDriverProvider(String id, String name, String driverClassName, List<String> mavenCoordinates,
                                String category, int defaultPort, String sampleUrl, String urlTemplate,
@@ -26,6 +30,12 @@ public final class BasicDriverProvider implements DbDriverProvider {
         this.sampleUrl = sampleUrl;
         this.urlTemplate = urlTemplate;
         this.limitStyle = limitStyle == null ? "limit" : limitStyle;
+        this.dialect = DbDialects.forProvider(id, this.limitStyle);
+    }
+
+    @Override
+    public DbDialect dialect() {
+        return dialect;
     }
 
     @Override
@@ -70,31 +80,16 @@ public final class BasicDriverProvider implements DbDriverProvider {
 
     @Override
     public String previewSql(String schema, String table, int maxRows) {
-        String qualified = (schema == null || schema.isBlank() ? "" : quoteIdentifier(schema) + ".")
-                + quoteIdentifier(table);
-        int limit = maxRows <= 0 ? 100 : maxRows;
-        return switch (limitStyle) {
-            case "oracle" -> "SELECT * FROM " + qualified + " FETCH FIRST " + limit + " ROWS ONLY";
-            case "mssql" -> "SELECT TOP " + limit + " * FROM " + qualified;
-            case "fetch" -> "SELECT * FROM " + qualified + " FETCH FIRST " + limit + " ROWS ONLY";
-            default -> "SELECT * FROM " + qualified + " LIMIT " + limit;
-        };
+        return dialect.previewSql(schema, table, maxRows);
     }
 
     @Override
     public String quoteIdentifier(String identifier) {
-        return switch (limitStyle) {
-            case "mysql" -> "`" + identifier.replace("`", "``") + "`";
-            default -> "\"" + identifier.replace("\"", "\"\"") + "\"";
-        };
+        return dialect.quoteIdentifier(identifier);
     }
 
     @Override
     public String explainSql(String sql) {
-        return switch (limitStyle) {
-            case "oracle" -> "EXPLAIN PLAN FOR " + sql;
-            case "fetch" -> "EXPLAIN " + sql;
-            default -> "EXPLAIN " + sql;
-        };
+        return dialect.explainSql(sql);
     }
 }

@@ -1,31 +1,25 @@
 package net.thevpc.dbclient.core.sql;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-/** Lightweight SQL formatter that never rewrites string literals or comments. */
+/** Dialect-aware lightweight SQL formatter that never rewrites string literals or comments. */
 public final class SqlFormatter {
-    private static final Set<String> KEYWORDS = Set.of(
-            "SELECT", "FROM", "WHERE", "JOIN", "LEFT", "RIGHT", "FULL", "INNER", "OUTER", "CROSS",
-            "ON", "GROUP", "ORDER", "BY", "HAVING", "LIMIT", "OFFSET", "UNION", "ALL", "INSERT",
-            "INTO", "VALUES", "UPDATE", "SET", "DELETE", "CREATE", "TABLE", "VIEW", "INDEX", "ALTER",
-            "DROP", "DISTINCT", "AS", "AND", "OR", "NOT", "NULL", "IS", "IN", "EXISTS", "BETWEEN",
-            "LIKE", "CASE", "WHEN", "THEN", "ELSE", "END", "PRIMARY", "KEY", "FOREIGN", "REFERENCES",
-            "DEFAULT", "CONSTRAINT", "UNIQUE", "CHECK", "WITH", "RECURSIVE", "ASC", "DESC", "RETURNING",
-            "USING", "INTERSECT", "EXCEPT", "TRUNCATE", "REPLACE", "PRAGMA", "EXPLAIN", "ANALYZE",
-            "GRANT", "REVOKE", "COMMIT", "ROLLBACK", "BEGIN", "TRANSACTION", "IF", "CASCADE", "RESTRICT",
-            "TOP", "FETCH", "FIRST", "NEXT", "ROWS", "ONLY", "OVER", "PARTITION", "WINDOW"
-    );
     private static final Set<String> BREAK_BEFORE = Set.of(
             "FROM", "WHERE", "GROUP", "ORDER", "HAVING", "LIMIT", "OFFSET", "UNION", "JOIN",
             "LEFT", "RIGHT", "FULL", "INNER", "CROSS", "OUTER", "SET", "VALUES", "RETURNING",
-            "INTERSECT", "EXCEPT"
+            "INTERSECT", "EXCEPT", "MINUS"
+    );
+    private static final Set<String> JOIN_PREFIXES = Set.of(
+            "LEFT", "RIGHT", "FULL", "INNER", "CROSS", "OUTER", "NATURAL"
     );
     private static final Set<String> NO_SPACE_BEFORE_PAREN = Set.of(
             "SELECT", "WHERE", "AND", "OR", "NOT", "IN", "ON", "VALUES", "SET", "INTO", "FROM",
-            "JOIN", "BY", "AS", "CASE", "WHEN", "THEN", "ELSE", "RETURNING", "USING", "HAVING"
+            "JOIN", "BY", "AS", "CASE", "WHEN", "THEN", "ELSE", "RETURNING", "USING", "HAVING",
+            "OVER", "PARTITION", "EXISTS", "ANY", "ALL", "SOME"
     );
 
     private enum Kind {WORD, STRING, COMMENT, LINE_COMMENT, SYMBOL}
@@ -37,16 +31,24 @@ public final class SqlFormatter {
     }
 
     public static String format(String sql) {
+        return format(sql, DbDialects.generic());
+    }
+
+    public static String format(String sql, DbDialect dialect) {
         if (sql == null || sql.isBlank()) {
             return "";
         }
+        DbDialect d = dialect == null ? DbDialects.generic() : dialect;
+        Set<String> keywords = new HashSet<>(d.keywords());
+        Set<String> functions = new HashSet<>(d.functions());
         List<Tok> tokens = tokenize(sql);
         StringBuilder out = new StringBuilder();
         int paren = 0;
         String prevWord = null;
         Kind prevKind = null;
         boolean atLineStart = true;
-        for (Tok t : tokens) {
+        for (int ti = 0; ti < tokens.size(); ti++) {
+            Tok t = tokens.get(ti);
             if (t.kind == Kind.LINE_COMMENT) {
                 newline(out);
                 trimTrailing(out);
@@ -69,16 +71,23 @@ public final class SqlFormatter {
             }
             if (t.kind == Kind.WORD) {
                 String upper = t.text().toUpperCase(Locale.ROOT);
-                boolean keyword = KEYWORDS.contains(upper);
-                String text = keyword ? upper : t.text();
-                if (keyword && BREAK_BEFORE.contains(upper) && !atLineStart && paren == 0) {
+                boolean keyword = keywords.contains(upper);
+                boolean function = functions.contains(upper)
+                        && ti + 1 < tokens.size() && tokens.get(ti + 1).kind == Kind.SYMBOL
+                        && "(".equals(tokens.get(ti + 1).text());
+                String text = (keyword || function) ? upper : t.text();
+                boolean shouldBreak = keyword && BREAK_BEFORE.contains(upper) && !atLineStart && paren == 0;
+                if (shouldBreak && upper.equals("JOIN") && prevWord != null && JOIN_PREFIXES.contains(prevWord)) {
+                    shouldBreak = false;
+                }
+                if (shouldBreak) {
                     newline(out);
                 } else if (needsSpace(out, prevKind, prevWord, t)) {
                     space(out);
                 }
                 out.append(text);
                 atLineStart = false;
-                prevWord = keyword ? upper : null;
+                prevWord = (keyword || function) ? upper : null;
                 prevKind = Kind.WORD;
             } else if (t.kind == Kind.STRING) {
                 if (needsSpace(out, prevKind, prevWord, t)) {
@@ -136,8 +145,7 @@ public final class SqlFormatter {
             }
         }
         String result = out.toString().stripTrailing();
-        result = result.replaceAll("[ \\t]+\\n", "\n");
-        return result;
+        return result.replaceAll("[ \\t]+\\n", "\n");
     }
 
     private static boolean needsSpaceBeforeParen(StringBuilder out, Kind prevKind, String prevWord) {
@@ -212,6 +220,15 @@ public final class SqlFormatter {
                 i = end;
                 continue;
             }
+            if (c == '#' && i == 0) {
+                int end = sql.indexOf('\n', i);
+                if (end < 0) {
+                    end = n;
+                }
+                tokens.add(new Tok(Kind.LINE_COMMENT, sql.substring(i, end).stripTrailing()));
+                i = end;
+                continue;
+            }
             if (c == '/' && i + 1 < n && sql.charAt(i + 1) == '*') {
                 int end = sql.indexOf("*/", i + 2);
                 end = end < 0 ? n : end + 2;
@@ -219,30 +236,45 @@ public final class SqlFormatter {
                 i = end;
                 continue;
             }
-            if (c == '\'' || c == '"' || c == '`') {
-                char quote = c;
-                int j = i + 1;
-                while (j < n) {
-                    char d = sql.charAt(j);
-                    if (d == quote) {
-                        if (j + 1 < n && sql.charAt(j + 1) == quote) {
+            if (c == '\'' || c == '"' || c == '`' || c == '[' || c == '$') {
+                if (c == '$') {
+                    int j = i + 1;
+                    while (j < n && (Character.isLetterOrDigit(sql.charAt(j)) || sql.charAt(j) == '_')) {
+                        j++;
+                    }
+                    if (j < n && sql.charAt(j) == '$') {
+                        String tag = sql.substring(i, j + 1);
+                        int end = sql.indexOf(tag, j + 1);
+                        end = end < 0 ? n : end + tag.length();
+                        tokens.add(new Tok(Kind.STRING, sql.substring(i, end)));
+                        i = end;
+                        continue;
+                    }
+                } else {
+                    char close = c == '[' ? ']' : c;
+                    int j = i + 1;
+                    while (j < n) {
+                        char ch = sql.charAt(j);
+                        if (ch == close) {
+                            if (j + 1 < n && sql.charAt(j + 1) == close) {
+                                j += 2;
+                                continue;
+                            }
+                            j++;
+                            break;
+                        }
+                        if (ch == '\\' && c == '\'' && j + 1 < n) {
                             j += 2;
                             continue;
                         }
                         j++;
-                        break;
                     }
-                    if (d == '\\' && j + 1 < n) {
-                        j += 2;
-                        continue;
-                    }
-                    j++;
+                    tokens.add(new Tok(Kind.STRING, sql.substring(i, j)));
+                    i = j;
+                    continue;
                 }
-                tokens.add(new Tok(Kind.STRING, sql.substring(i, j)));
-                i = j;
-                continue;
             }
-            if (Character.isLetterOrDigit(c) || c == '_' || c == '$') {
+            if (Character.isLetterOrDigit(c) || c == '_') {
                 int j = i + 1;
                 while (j < n && (Character.isLetterOrDigit(sql.charAt(j)) || sql.charAt(j) == '_' || sql.charAt(j) == '$')) {
                     j++;

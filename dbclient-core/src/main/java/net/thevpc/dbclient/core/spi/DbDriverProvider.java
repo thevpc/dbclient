@@ -2,6 +2,8 @@ package net.thevpc.dbclient.core.spi;
 
 import net.thevpc.dbclient.core.plugin.DbIdentified;
 import net.thevpc.dbclient.core.plugin.DbOrdered;
+import net.thevpc.dbclient.core.sql.DbDialect;
+import net.thevpc.dbclient.core.sql.DbDialects;
 
 import java.util.List;
 
@@ -45,15 +47,17 @@ public interface DbDriverProvider extends DbIdentified, DbOrdered {
         return urlTemplate().replace("{host}", h).replace("{port}", p).replace("{database}", d);
     }
 
+    /** Database dialect: keywords, functions, quoting, explain plans and metadata rules. */
+    default DbDialect dialect() {
+        return DbDialects.forProvider(id(), "limit");
+    }
+
     default String quoteIdentifier(String identifier) {
-        return "\"" + identifier.replace("\"", "\"\"") + "\"";
+        return dialect().quoteIdentifier(identifier);
     }
 
     default String previewSql(String schema, String table, int maxRows) {
-        String qualified = (schema == null || schema.isBlank() ? "" : quoteIdentifier(schema) + ".")
-                + quoteIdentifier(table);
-        String limit = maxRows > 0 ? " LIMIT " + maxRows : "";
-        return "SELECT * FROM " + qualified + limit;
+        return dialect().previewSql(schema, table, maxRows);
     }
 
     default String quoteString(String value) {
@@ -62,6 +66,6 @@ public interface DbDriverProvider extends DbIdentified, DbOrdered {
 
     /** Statement used to explain a query on this database. */
     default String explainSql(String sql) {
-        return "EXPLAIN " + sql;
+        return dialect().explainSql(sql);
     }
 }
