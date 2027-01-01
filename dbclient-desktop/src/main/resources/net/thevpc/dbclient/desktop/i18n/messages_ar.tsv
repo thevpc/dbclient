@@ -511,3 +511,10 @@ Exported %d connection(s) to %s	تم تصدير %d اتصال (اتصالات) �
 Imported %d connection(s)	تم استيراد %d اتصال (اتصالات)
 Export connections failed	فشل تصدير الاتصالات
 Import connections failed	فشل استيراد الاتصالات
+Save Result as Table	حفظ النتيجة كجدول
+Save result as table…	حفظ النتيجة كجدول…
+Drop existing table if present	حذف الجدول الموجود إن وجد
+Saving…	جارٍ الحفظ…
+Enter a table name	أدخل اسم الجدول
+Table saved: 	تم حفظ الجدول: 
+Save failed: 	فشل الحفظ: 

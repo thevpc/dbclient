@@ -109,3 +109,4 @@ Legend: `[ ]` pending, `[~]` partial, `[x]` done.
 - [x] Duplicate selected result row into insert dialog with prefilled values
 - [x] SQL editor regex and whole-word find/replace options
 - [x] Connection profile export/import (JSON/TSON, optional passwords)
+- [x] Save result as a new database table (create/drop/replace + batched insert)

@@ -1282,4 +1282,46 @@ class DbCoreTest {
         assertEquals(3, cfg.connections().size());
         assertEquals("jdbc:postgresql://prod:5432/app", cfg.connection("c1").url());
     }
+
+    @Test
+    void saveResultAsTableCreatesAndReplacesTable() throws Exception {
+        DbClientRegistry registry = new DbClientRegistry();
+        new CoreDbPlugin().init(new DbClientContext(registry, new DbConfig(null)));
+        DbDriverManager dm = new DbDriverManager(registry);
+        DbConnectionInfo info = new DbConnectionInfo("hsave", "H2 Save Result", "h2",
+                "jdbc:h2:mem:dbclient_save_result;DB_CLOSE_DELAY=-1", "sa", "", true, false, "blue");
+        List<net.thevpc.dbclient.core.session.ResultColumn> cols = List.of(
+                new net.thevpc.dbclient.core.session.ResultColumn("ID", "ID", "INTEGER", java.sql.Types.INTEGER, 10, 0, false, null),
+                new net.thevpc.dbclient.core.session.ResultColumn("Name", "Name", "VARCHAR", java.sql.Types.VARCHAR, 50, 0, true, null),
+                new net.thevpc.dbclient.core.session.ResultColumn("Amount", "Amount", "DECIMAL", java.sql.Types.DECIMAL, 10, 2, true, null));
+        List<Object[]> rows = List.of(
+                new Object[]{1, "Ada", new java.math.BigDecimal("10.50")},
+                new Object[]{2, null, new java.math.BigDecimal("20.25")});
+        QueryResultSet result = QueryResultSet.rows("select * from src", cols, rows, false, 1);
+        try (JdbcSession session = JdbcSession.open(info, dm)) {
+            var report = net.thevpc.dbclient.core.session.ResultTableService.saveResultAsTable(
+                    session, "PUBLIC.SAVED_RESULT", result, false);
+            assertEquals(2, report.rows());
+            var q = session.executeScript("select \"ID\", \"Name\", \"Amount\" from saved_result order by \"ID\"", 10, 10);
+            assertTrue(q.success(), q::error);
+            assertEquals(2, q.lastResult().rowCount());
+            assertEquals("Ada", q.lastResult().value(0, 1));
+            assertNull(q.lastResult().value(1, 1));
+            assertEquals(0, new java.math.BigDecimal("20.25").compareTo(
+                    new java.math.BigDecimal(String.valueOf(q.lastResult().value(1, 2)))));
+            assertThrows(RuntimeException.class, () -> net.thevpc.dbclient.core.session.ResultTableService.saveResultAsTable(
+                    session, "PUBLIC.SAVED_RESULT", result, false));
+            List<Object[]> replacementRows = new java.util.ArrayList<>();
+            replacementRows.add(new Object[]{"only"});
+            QueryResultSet replacement = QueryResultSet.rows("select 1", List.of(
+                    new net.thevpc.dbclient.core.session.ResultColumn("X", "X", "VARCHAR", java.sql.Types.VARCHAR, 10, 0, true, null)),
+                    replacementRows, false, 1);
+            var r2 = net.thevpc.dbclient.core.session.ResultTableService.saveResultAsTable(
+                    session, "PUBLIC.SAVED_RESULT", replacement, true);
+            assertEquals(1, r2.rows());
+            var q2 = session.executeScript("select X from saved_result", 10, 10);
+            assertTrue(q2.success(), q2::error);
+            assertEquals("only", q2.lastResult().value(0, 0));
+        }
+    }
 }

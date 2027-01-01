@@ -369,6 +369,11 @@ public final class ResultTablePanel extends JPanel {
         new ColumnStatisticsDialog(owner, null, stats, result.rowCount()).setVisible(true);
     }
 
+    private void saveResultAsTable() {
+        Window owner = javax.swing.SwingUtilities.getWindowAncestor(this);
+        new SaveResultAsTableDialog(owner, shell, result, session == null ? null : session.info().id()).setVisible(true);
+    }
+
     private void openValueDistribution(int viewCol) {
         int modelCol = table.convertColumnIndexToModel(viewCol);
         if (modelCol < 0 || modelCol >= result.columnCount()) {
@@ -576,6 +581,8 @@ public final class ResultTablePanel extends JPanel {
         });
         JMenuItem exportAll = new JMenuItem(DbI18n.tr("Export all rows…"));
         exportAll.addActionListener(ev -> shell.exportResult(result));
+        JMenuItem saveAsTable = new JMenuItem(DbI18n.tr("Save result as table…"));
+        saveAsTable.addActionListener(ev -> saveResultAsTable());
         JMenuItem details = new JMenuItem(DbI18n.tr("View cell…"));
         details.addActionListener(ev -> {
             int r = table.getSelectedRow();
@@ -608,6 +615,8 @@ public final class ResultTablePanel extends JPanel {
         menu.addSeparator();
         menu.add(export);
         menu.add(exportAll);
+        menu.addSeparator();
+        menu.add(saveAsTable);
         menu.show(table, e.getX(), e.getY());
     }
 

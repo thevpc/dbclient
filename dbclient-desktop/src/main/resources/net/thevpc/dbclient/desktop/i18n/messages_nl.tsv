@@ -511,3 +511,10 @@ Exported %d connection(s) to %s	%d verbinding(en) geëxporteerd naar %s
 Imported %d connection(s)	%d verbinding(en) geïmporteerd
 Export connections failed	Exporteren van verbindingen mislukt
 Import connections failed	Importeren van verbindingen mislukt
+Save Result as Table	Resultaat als tabel opslaan
+Save result as table…	Resultaat als tabel opslaan…
+Drop existing table if present	Bestaande tabel verwijderen indien aanwezig
+Saving…	Opslaan…
+Enter a table name	Voer een tabelnaam in
+Table saved: 	Tabel opgeslagen: 
+Save failed: 	Opslaan mislukt: 

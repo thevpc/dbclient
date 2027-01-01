@@ -511,3 +511,10 @@ Exported %d connection(s) to %s	%d connexion(s) exportée(s) vers %s
 Imported %d connection(s)	%d connexion(s) importée(s)
 Export connections failed	Échec de l’export des connexions
 Import connections failed	Échec de l’import des connexions
+Save Result as Table	Enregistrer le résultat comme table
+Save result as table…	Enregistrer le résultat comme table…
+Drop existing table if present	Supprimer la table existante si présente
+Saving…	Enregistrement…
+Enter a table name	Saisissez un nom de table
+Table saved: 	Table enregistrée : 
+Save failed: 	Échec de l’enregistrement : 
