@@ -313,6 +313,8 @@ class DbDesktopTest {
         };
         var panel = new net.thevpc.dbclient.desktop.ui.ResultTablePanel(shell, null, result);
         assertEquals(3, panel.visibleColumnCount());
+        assertEquals(1, panel.rowHeaderCount());
+        assertEquals(1, panel.rowHeaderValue(0));
         panel.setColumnVisibility(new boolean[]{true, false, true});
         assertEquals(2, panel.visibleColumnCount());
         panel.setColumnVisibility(new boolean[]{false, false, true});

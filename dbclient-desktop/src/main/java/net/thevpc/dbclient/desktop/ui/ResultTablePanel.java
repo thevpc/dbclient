@@ -31,6 +31,9 @@ import javax.swing.table.AbstractTableModel;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.TableColumn;
 import javax.swing.table.TableRowSorter;
+import javax.swing.AbstractListModel;
+import javax.swing.DefaultListCellRenderer;
+import javax.swing.JList;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Dimension;
@@ -58,6 +61,8 @@ public final class ResultTablePanel extends JPanel {
     private final ResultTableModel model;
     private final JTable table;
     private final TableRowSorter<ResultTableModel> sorter;
+    private final JList<Integer> rowHeaderList = new JList<>();
+    private final RowNumberModel rowNumberModel = new RowNumberModel();
     private final JTextField filterField = new JTextField(18);
     private final JLabel infoLabel = DbUi.mutedLabel("");
     private final Runnable loadMore;
@@ -155,6 +160,27 @@ public final class ResultTablePanel extends JPanel {
         table.setDefaultRenderer(Object.class, new CellRenderer());
         table.getTableHeader().setDefaultRenderer(new HeaderRenderer());
         rebuildColumns();
+        rowHeaderList.setModel(rowNumberModel);
+        rowHeaderList.setFixedCellWidth(54);
+        rowHeaderList.setFixedCellHeight(table.getRowHeight());
+        rowHeaderList.setFont(DbFonts.mono(Font.PLAIN, 11.5f));
+        rowHeaderList.setForeground(DbTheme.textFaint());
+        rowHeaderList.setBackground(DbTheme.surfaceRaised());
+        rowHeaderList.setFocusable(false);
+        rowHeaderList.setCellRenderer(new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object value, int index,
+                                                          boolean isSelected, boolean cellHasFocus) {
+                JLabel l = (JLabel) super.getListCellRendererComponent(list, value, index, false, false);
+                l.setHorizontalAlignment(SwingConstants.CENTER);
+                l.setBorder(new EmptyBorder(0, 4, 0, 4));
+                l.setBackground(DbTheme.surfaceRaised());
+                l.setForeground(DbTheme.textFaint());
+                l.setFont(DbFonts.mono(Font.PLAIN, 11.5f));
+                return l;
+            }
+        });
+        sorter.addRowSorterListener(e -> rowNumberModel.refresh());
         table.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
@@ -179,6 +205,12 @@ public final class ResultTablePanel extends JPanel {
         });
         JScrollPane scroll = new JScrollPane(table);
         scroll.setBorder(BorderFactory.createEmptyBorder());
+        scroll.setRowHeaderView(rowHeaderList);
+        JLabel corner = new JLabel("");
+        corner.setOpaque(true);
+        corner.setBackground(DbTheme.surfaceRaised());
+        corner.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 1, DbTheme.border()));
+        scroll.setCorner(JScrollPane.UPPER_LEFT_CORNER, corner);
         add(scroll, BorderLayout.CENTER);
         updateInfo();
     }
@@ -221,6 +253,33 @@ public final class ResultTablePanel extends JPanel {
     /** Number of currently visible grid columns. */
     public int visibleColumnCount() {
         return table.getColumnCount();
+    }
+
+    /** Number of currently visible (filtered/sorted) grid rows. */
+    public int rowHeaderCount() {
+        return rowNumberModel.getSize();
+    }
+
+    /** 1-based row number displayed in the row header for the given view row. */
+    public Object rowHeaderValue(int viewRow) {
+        return rowNumberModel.getElementAt(viewRow);
+    }
+
+    private final class RowNumberModel extends AbstractListModel<Integer> {
+        @Override
+        public int getSize() {
+            return table.getRowCount();
+        }
+
+        @Override
+        public Integer getElementAt(int index) {
+            return index + 1;
+        }
+
+        void refresh() {
+            int size = getSize();
+            fireContentsChanged(this, 0, Math.max(0, size - 1));
+        }
     }
 
     private void openColumnVisibility() {
@@ -545,6 +604,7 @@ public final class ResultTablePanel extends JPanel {
         }
         infoLabel.setText(text);
         infoLabel.setForeground(result.truncated() ? DbTheme.warning() : DbTheme.textMuted());
+        rowNumberModel.refresh();
     }
 
     private void maybePopup(MouseEvent e) {

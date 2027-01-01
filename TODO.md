@@ -111,3 +111,4 @@ Legend: `[ ]` pending, `[~]` partial, `[x]` done.
 - [x] Connection profile export/import (JSON/TSON, optional passwords)
 - [x] Save result as a new database table (create/drop/replace + batched insert)
 - [x] Runtime editor line-wrap toggle from View menu/settings
+- [x] Row-number header in result grid with filter/sort updates
