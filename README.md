@@ -4,18 +4,24 @@
 
 ![status](https://img.shields.io/badge/Java-25-blue) ![NAF](https://img.shields.io/badge/Nuts-NAF-1.2.0-blue)
 
+![dbclient SQL editor and result grid](docs/screenshots/sql-editor-results.png)
+
 ## Highlights
 
 ### Modern UI/UX
 - FlatLaf-based **Graphite (dark)** / **Paper (light)** themes with live switching, system theme detection and HiDPI scaling.
 - Clean workspace layout: connection sidebar with lazy schema explorer, tabbed query workspaces, welcome/home tab, global toolbar, menu bar and status bar.
-- **SQL editor** based on RSyntaxTextArea with SQL syntax highlighting, code folding, bracket matching, line numbers, autocomplete (keywords/functions/schema tables/columns), find & replace (`Ctrl+F` / `Ctrl+H`), formatter (`Shift+Ctrl+F`), explain plan (`Ctrl+E`) and configurable font/tab size/wrap.
-- **Result grid** with sorting, row filtering, multi-cell/click copy, full cell viewer, inline row editor (using table primary keys), load-more paging, NULL/bytes display and selected-rows or full-result export to CSV/TSV/JSON/SQL INSERT (plus Markdown/Excel via plugins).
-- **Async query execution** with cancellation, per-statement result tabs, inline error panels, execution summary, full query history browser and recent SQL files menu.
-- **Data tools**: search text across all tables/columns, generic plugin-based import (CSV built-in, Excel via plugin) with header/delimiter/NULL options, insert-row dialog, table structure viewer, explorer SQL generators (SELECT / INSERT / CREATE DDL), embedded H2 TCP server + web console manager.
-- Connection dialog with driver presets, host/port/database URL builder, connection tester, auto-commit/read-only options and saved connections.
-- Passwords are encrypted at rest with AES-GCM using a per-user key file (`dbclient.properties.key`, mode 0600).
-- Plugin manager showing built-in and external plugins, their Maven coordinate source, warnings, add/remove coordinates and **hot reload** without restarting.
+- **DB-aware SQL editor** based on RSyntaxTextArea with SQL syntax highlighting, code folding, bracket matching, line numbers, alias/table/column-aware autocomplete driven by the active dialect (`Ctrl+Space`), statement outline popup, named parameters (`:name` / `${name}`), destructive-statement confirmation, find & replace (`Ctrl+F` / `Ctrl+H`), comment toggle (`Ctrl+/`), duplicate (`Ctrl+D`), select statement/line, formatting (`Shift+Ctrl+F`), dialect-aware explain plan (`Ctrl+E`) and configurable font/tab size/wrap.
+- **Localization**: English, French, German, Dutch and Arabic (RTL) UI bundles with `--locale=<en|fr|de|nl|ar>` and Settings language selector.
+- **Dialect engine** (`DbDialect`): keywords/functions, identifier quoting, preview/limit syntax, explain syntax, system schemas, SQL Server `GO` batches, MySQL `DELIMITER` scripts and transaction/DDL metadata for H2, PostgreSQL, MySQL/MariaDB, Oracle, SQL Server, SQLite, Derby, HSQLDB.
+- **Result grid** with sorting, quick row filtering, **advanced filter builder** (per-column operators, AND/OR, regex/NULL/empty checks), **Group / Pivot** aggregation in memory, multi-cell/click copy, enhanced cell viewer (Text / Hex / JSON pretty / Image), inline row editor, insert-row dialog, spreadsheet-like **Batch Edit** with Save/Revert backed by primary keys, real **server-side cursor paging** (`Load more` keeps a streaming cursor open), NULL/bytes display and selected-rows or full-result export to CSV/TSV/JSON/XML/TSON/SQL INSERT (plus Markdown/Excel via plugins).
+- **SQL tooling**: static **SQL lint** with issue list and jump-to-line, **parameterized statement preview** (substitute `:name` / `${name}` values before execution), dialect-aware formatter, CTE-aware completion, **result layout modes** (below editor / right of editor / tabbed with editor), SQL bookmarks manager, outline navigator and explain plan tree view.
+- **Operations**: **Driver Manager** (inspect coordinates, test-load driver classes), **Dump / Restore** via native `pg_dump`/`psql`, `mysqldump`/`mysql`/`mariadb-dump`, `sqlite3` or H2 `SCRIPT`/`RUNSCRIPT` (passwords only passed via environment variables), **Scheduled Tasks** (recurring SQL scripts with run log/history), optional **JDBC connection pooling**, and **SOCKS5/HTTP proxy** configuration (SOCKS5 for direct JDBC and SSH; HTTP CONNECT for SSH tunnels).
+- **Async query execution** with cancellation, per-statement result tabs, inline error panels, execution summary, full query history browser, recent SQL files menu, workspace restore (open tabs + open connections) and multi-window support (`File → New Window`).
+- **Data tools**: search text across all tables/columns, generic plugin-based import (CSV / JSON / TSON built-in, Excel via plugin) with header/delimiter/NULL options, insert-row dialog, table structure viewer with Columns / Indexes / Foreign Keys / Triggers / DDL tabs (Copy DDL / Open DDL in editor), schema explorer folders for Tables / Views / Routines / Sequences / Triggers, explorer SQL generators (SELECT / INSERT / full CREATE DDL / DROP / RENAME / CLONE), embedded H2 TCP + web console + PostgreSQL-wire-protocol server manager.
+- Connection dialog with driver presets, host/port/database URL builder, connection tester, auto-commit/read-only, transaction isolation, login timeout, extra driver properties (SSL etc.), **proxy** settings and **SSH tunnel** port forwarding (system OpenSSH for keys/config/ProxyJump/ProxyCommand, JSch for password auth or fallback; default ~/.ssh keys are tried when no credential is set).
+- Passwords (database + SSH) are stored through **Nuts `NSecurityManager`**: when an OS keychain backend is available (KWallet / libsecret `secret-tool` / macOS Keychain / Windows DPAPI) the secret lives in the native OS keychain; otherwise Nuts' encrypted default agent is used. Legacy `enc:v1` AES-GCM values remain readable.
+- Plugin manager showing built-in and external plugins, their Maven coordinate source, warnings, add/remove coordinates, **enable/disable**, **hot reload** without restarting, dependency ordering/version checks, custom editor actions and custom result views, plus a **plugin catalog** (bundled entries and optional `plugins.catalog=<path-or-url>` TSV source) with one-click coordinate installation.
 
 ### Nuts NAF application
 - Entry point `net.thevpc.dbclient.desktop.DbClientApp` is annotated with `@NApp` and uses `NApplication.builder(args).run()`.
@@ -101,7 +107,7 @@ java -cp "$CP" net.thevpc.dbclient.desktop.DbClientApp
 ```text
 --connection, -c <id|name>   connect to a saved connection at startup
 --open, -o <file.sql>        open a SQL file in a new editor tab
---theme=<system|light|dark>  UI theme
+--theme=<system|light|dark|contrast>  UI theme
 --scale=<0.75..3.0>          UI zoom factor (0 = auto)
 --plugins=<a,b,...>          additional plugin Maven coordinates
 --help, -h                   show help
@@ -149,6 +155,9 @@ java -cp "$CP" net.thevpc.dbclient.desktop.DbClientApp \
 
 It contributes:
 - a Markdown result exporter (`DbResultExporter`);
+- a demo JDBC driver provider (`DbDriverProvider`, id `h2-demo`);
+- a custom result view tab (`DbResultViewProvider`);
+- a SQL editor "Open Selection in New Tab" action (`DbSqlEditorAction`);
 - a "Copy Qualified Name (plugin)" explorer action (`DbExplorerAction`);
 - a "Hello Plugin…" Tools menu action (`DbWorkspaceAction`).
 
@@ -173,4 +182,35 @@ This migration:
 4. adds NAF application lifecycle (`@NApp`, `@NAppRun`, install/update/uninstall);
 5. targets Java 25 across the new build.
 
-Legacy sources, old plugin descriptors and old runtime folders were removed from the repository (preserved in git history). Old PRS `plugin.xml` plugins should be ported to the new `DbClientPlugin` SPI; the `examples/` modules are complete templates.
+Legacy sources, old plugin descriptors and old runtime folders were removed from the repository (preserved in git history). Old PRS `plugin.xml` plugins should be ported to the new `DbClientPlugin` SPI; see [`docs/PLUGIN_PORTING.md`](docs/PLUGIN_PORTING.md) for the concept mapping and checklist, and the `examples/` modules for complete templates.
+
+## Documentation
+
+- [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md) — feature guide with screenshots, shortcuts, result grid/data tools, plugins, settings and security.
+- [`docs/screenshots/`](docs/screenshots/) — light SQL editor/result grid and dark theme screenshots.
+- [`docs/PLUGIN_PORTING.md`](docs/PLUGIN_PORTING.md) — migrating legacy PRS/`plugin.xml` plugins to the Nuts SPI and plugin catalog.
+- `.github/workflows/ci.yml` — Maven build/test plus headless Xvfb GUI smoke test.
+
+## Testing
+
+```bash
+mvn -o test          # unit tests: H2 in-memory JDBC, config, SQL tooling, UI headless tests
+mvn -o clean install # full build of core, desktop and example plugins
+```
+
+Opt-in live database integration tests are skipped unless you provide a JDBC URL (and optionally
+user/password) for each driver you want to smoke-test. Example for PostgreSQL:
+
+```bash
+mvn -o -pl dbclient-core test \
+  -Ddbclient.it.postgresql.url=jdbc:postgresql://localhost:5432/test \
+  -Ddbclient.it.postgresql.user=postgres \
+  -Ddbclient.it.postgresql.password=secret
+```
+
+The same keys work for `mysql`, `mariadb`, `sqlite`, `sqlserver`, `oracle`, `derby` and `hsqldb`
+(or use environment variables `DBCLIENT_IT_<DRIVER>_URL`, `_USER`, `_PASSWORD`).
+
+Native dump/restore integration is provided by `NativeDbTools` (PostgreSQL/MySQL/MariaDB/SQLite
+client tools or H2 `SCRIPT`/`RUNSCRIPT`); `Dump / Restore…` is available from a connected
+connection's context menu and from **Tools**.
