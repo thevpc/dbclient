@@ -501,3 +501,13 @@ Duplicate Row	Dupliquer la ligne
 Regex	Expression régulière
 Whole word	Mot entier
 Invalid regular expression	Expression régulière invalide
+Export Connections	Exporter les connexions
+Import Connections	Importer les connexions
+Export Connections…	Exporter les connexions…
+Import Connections…	Importer les connexions…
+Include database and SSH passwords in the exported file?	Inclure les mots de passe base de données et SSH dans le fichier exporté ?
+No saved connections to export	Aucune connexion enregistrée à exporter
+Exported %d connection(s) to %s	%d connexion(s) exportée(s) vers %s
+Imported %d connection(s)	%d connexion(s) importée(s)
+Export connections failed	Échec de l’export des connexions
+Import connections failed	Échec de l’import des connexions

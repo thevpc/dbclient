@@ -1225,4 +1225,61 @@ class DbCoreTest {
             assertTrue(net.thevpc.dbclient.core.session.SchemaSearchService.search(session, "customer", 1).size() == 1);
         }
     }
+
+    @Test
+    void connectionProfilesExportImportRoundTrip() throws Exception {
+        DbConnectionInfo a = new DbConnectionInfo("c1", "Prod PG", "postgresql",
+                "jdbc:postgresql://prod:5432/app", "app", "dbsecret", false, true, "red",
+                15, "READ_COMMITTED", "sslmode=require",
+                "bastion", 2222, "ops", "sshsecret", 15432, "~/.ssh/id_ed25519", "keypass");
+        DbConnectionInfo b = new DbConnectionInfo("c2", "Local H2", "h2",
+                "jdbc:h2:mem:profile_test", "sa", "pw", true, false, "green");
+        Path file = Files.createTempDirectory("dbclient-profiles-").resolve("profiles.json");
+        net.thevpc.dbclient.core.config.ConnectionProfileService.exportConnections(List.of(a, b), file, true);
+        List<DbConnectionInfo> imported = net.thevpc.dbclient.core.config.ConnectionProfileService.importConnections(file);
+        assertEquals(2, imported.size());
+        DbConnectionInfo ra = imported.get(0);
+        assertEquals("c1", ra.id());
+        assertEquals("Prod PG", ra.name());
+        assertEquals("postgresql", ra.driverId());
+        assertEquals("jdbc:postgresql://prod:5432/app", ra.url());
+        assertEquals("app", ra.user());
+        assertEquals("dbsecret", ra.password());
+        assertFalse(ra.autoCommit());
+        assertTrue(ra.readOnly());
+        assertEquals("red", ra.colorTag());
+        assertEquals(15, ra.loginTimeoutSeconds());
+        assertEquals("READ_COMMITTED", ra.isolation());
+        assertEquals("sslmode=require", ra.extraProperties());
+        assertEquals("bastion", ra.sshHost());
+        assertEquals(2222, ra.sshPort());
+        assertEquals("ops", ra.sshUser());
+        assertEquals("sshsecret", ra.sshPassword());
+        assertEquals(15432, ra.sshLocalPort());
+        assertEquals("~/.ssh/id_ed25519", ra.sshKeyPath());
+        assertEquals("keypass", ra.sshKeyPassphrase());
+        assertEquals("pw", imported.get(1).password());
+
+        Path noSecrets = Files.createTempDirectory("dbclient-profiles-").resolve("nos.txt");
+        net.thevpc.dbclient.core.config.ConnectionProfileService.exportConnections(List.of(a), noSecrets, false);
+        DbConnectionInfo redacted = net.thevpc.dbclient.core.config.ConnectionProfileService.importConnections(noSecrets).get(0);
+        assertEquals("", redacted.password());
+        assertEquals("", redacted.sshPassword());
+        assertEquals("", redacted.sshKeyPassphrase());
+        assertEquals("c1", redacted.id());
+
+        Path cfgFile = Files.createTempDirectory("dbclient-profiles-cfg-").resolve("dbclient.properties");
+        DbConfig cfg = new DbConfig(cfgFile);
+        cfg.saveConnection(b);
+        int count = net.thevpc.dbclient.core.config.ConnectionProfileService.importIntoConfig(cfg, imported);
+        assertEquals(2, count);
+        assertTrue(cfg.connections().stream().anyMatch(c -> c.id().equals("c1")));
+        DbConnectionInfo bAfter = cfg.connection("c2");
+        assertEquals("Local H2", bAfter.name());
+        // conflicting id/url gets a fresh id instead of overwriting
+        DbConnectionInfo conflict = new DbConnectionInfo("c1", "Other DB", "h2", "jdbc:h2:mem:other", "sa", "", true, false, "blue");
+        net.thevpc.dbclient.core.config.ConnectionProfileService.importIntoConfig(cfg, List.of(conflict));
+        assertEquals(3, cfg.connections().size());
+        assertEquals("jdbc:postgresql://prod:5432/app", cfg.connection("c1").url());
+    }
 }

@@ -108,3 +108,4 @@ Legend: `[ ]` pending, `[~]` partial, `[x]` done.
 - [x] Import from clipboard (load clipboard text as CSV/JSON/XML/TSON input)
 - [x] Duplicate selected result row into insert dialog with prefilled values
 - [x] SQL editor regex and whole-word find/replace options
+- [x] Connection profile export/import (JSON/TSON, optional passwords)

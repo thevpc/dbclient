@@ -501,3 +501,13 @@ Duplicate Row	تكرار الصف
 Regex	تعبير نمطي
 Whole word	كلمة كاملة
 Invalid regular expression	تعبير نمطي غير صالح
+Export Connections	تصدير الاتصالات
+Import Connections	استيراد الاتصالات
+Export Connections…	تصدير الاتصالات…
+Import Connections…	استيراد الاتصالات…
+Include database and SSH passwords in the exported file?	هل تريد تضمين كلمات مرور قاعدة البيانات وSSH في الملف المصدَّر؟
+No saved connections to export	لا توجد اتصالات محفوظة للتصدير
+Exported %d connection(s) to %s	تم تصدير %d اتصال (اتصالات) إلى %s
+Imported %d connection(s)	تم استيراد %d اتصال (اتصالات)
+Export connections failed	فشل تصدير الاتصالات
+Import connections failed	فشل استيراد الاتصالات

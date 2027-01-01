@@ -501,3 +501,13 @@ Duplicate Row	Rij dupliceren
 Regex	Reguliere expressie
 Whole word	Heel woord
 Invalid regular expression	Ongeldige reguliere expressie
+Export Connections	Verbindingen exporteren
+Import Connections	Verbindingen importeren
+Export Connections…	Verbindingen exporteren…
+Import Connections…	Verbindingen importeren…
+Include database and SSH passwords in the exported file?	Database- en SSH-wachtwoorden opnemen in het geëxporteerde bestand?
+No saved connections to export	Geen opgeslagen verbindingen om te exporteren
+Exported %d connection(s) to %s	%d verbinding(en) geëxporteerd naar %s
+Imported %d connection(s)	%d verbinding(en) geïmporteerd
+Export connections failed	Exporteren van verbindingen mislukt
+Import connections failed	Importeren van verbindingen mislukt

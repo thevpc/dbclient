@@ -350,6 +350,9 @@ public final class DbMainFrame extends JFrame implements DbShell {
         addItem(file, "Save", DbIcons.Kind.SAVE, KeyStroke.getKeyStroke(KeyEvent.VK_S, menuMask()), this::saveActiveEditor);
         addItem(file, "Save As…", DbIcons.Kind.SAVE, KeyStroke.getKeyStroke(KeyEvent.VK_S, menuMask() | InputEvent.SHIFT_DOWN_MASK), this::saveActiveEditorAs);
         file.addSeparator();
+        addItem(file, "Import Connections…", DbIcons.Kind.OPEN, null, this::importConnections);
+        addItem(file, "Export Connections…", DbIcons.Kind.EXPORT, null, this::exportConnections);
+        file.addSeparator();
         addItem(file, "Export Result…", DbIcons.Kind.EXPORT, null, this::exportActiveResult);
         file.addSeparator();
         addItem(file, "New Window", DbIcons.Kind.WINDOW, KeyStroke.getKeyStroke(KeyEvent.VK_N, menuMask() | InputEvent.SHIFT_DOWN_MASK), this::openNewWindow);
@@ -1088,6 +1091,61 @@ public final class DbMainFrame extends JFrame implements DbShell {
     private void showCreateTable() {
         DbConnectionInfo c = selectedOrActiveConnection();
         new CreateTableDialog(this, this, c == null ? null : c.id()).setVisible(true);
+    }
+
+    private void exportConnections() {
+        List<DbConnectionInfo> connections = config.connections();
+        if (connections.isEmpty()) {
+            showInfo(DbI18n.tr("Export Connections"), DbI18n.tr("No saved connections to export"));
+            return;
+        }
+        JFileChooser chooser = new JFileChooser(config.lastDirectory());
+        chooser.setFileFilter(new FileNameExtensionFilter("Connection profiles (*.json, *.tson)", "json", "tson"));
+        chooser.setSelectedFile(new java.io.File("dbclient-connections.json"));
+        if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+        Path target = chooser.getSelectedFile().toPath();
+        if (!target.getFileName().toString().toLowerCase(java.util.Locale.ROOT).endsWith(".json")
+                && !target.getFileName().toString().toLowerCase(java.util.Locale.ROOT).endsWith(".tson")) {
+            target = target.resolveSibling(target.getFileName() + ".json");
+        }
+        int answer = JOptionPane.showConfirmDialog(this,
+                DbI18n.tr("Include database and SSH passwords in the exported file?"),
+                DbI18n.tr("Export Connections"),
+                JOptionPane.YES_NO_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE);
+        if (answer == JOptionPane.CANCEL_OPTION || answer == JOptionPane.CLOSED_OPTION) {
+            return;
+        }
+        boolean includePasswords = answer == JOptionPane.YES_OPTION;
+        final Path finalTarget = target;
+        try {
+            net.thevpc.dbclient.core.config.ConnectionProfileService.exportConnections(connections, finalTarget, includePasswords);
+            config.lastDirectory(finalTarget.toAbsolutePath().getParent().toString());
+            status(DbI18n.tr("Exported %d connection(s) to %s", connections.size(), finalTarget));
+        } catch (Exception e) {
+            showError(DbI18n.tr("Export connections failed"),
+                    e.getMessage() == null ? e.toString() : e.getMessage(), e);
+        }
+    }
+
+    private void importConnections() {
+        JFileChooser chooser = new JFileChooser(config.lastDirectory());
+        chooser.setFileFilter(new FileNameExtensionFilter("Connection profiles (*.json, *.tson)", "json", "tson"));
+        if (chooser.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+        Path source = chooser.getSelectedFile().toPath();
+        try {
+            List<DbConnectionInfo> imported = net.thevpc.dbclient.core.config.ConnectionProfileService.importConnections(source);
+            int count = net.thevpc.dbclient.core.config.ConnectionProfileService.importIntoConfig(config, imported);
+            config.lastDirectory(source.toAbsolutePath().getParent().toString());
+            refreshConnections();
+            status(DbI18n.tr("Imported %d connection(s)", count));
+        } catch (Exception e) {
+            showError(DbI18n.tr("Import connections failed"),
+                    e.getMessage() == null ? e.toString() : e.getMessage(), e);
+        }
     }
 
     private void showDataSearch() {
