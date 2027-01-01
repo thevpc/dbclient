@@ -430,3 +430,18 @@ Drop index failed	Löschen des Index fehlgeschlagen
 Drop index	Index löschen
 Filter by this value	Nach diesem Wert filtern
 Filter excluding this value	Diesen Wert ausschließen
+Create Foreign Key	Fremdschlüssel erstellen
+New Foreign Key…	Neuer Fremdschlüssel…
+Drop Foreign Key…	Fremdschlüssel löschen…
+Constraint name	Constraint-Name
+Referenced table	Referenzierte Tabelle
+Referenced columns	Referenzierte Spalten
+Source columns	Quellspalten
+On delete	Beim Löschen
+On update	Beim Aktualisieren
+Foreign key created	Fremdschlüssel erstellt
+Foreign key dropped	Fremdschlüssel gelöscht
+Drop foreign key	Fremdschlüssel löschen
+Drop foreign key failed	Löschen des Fremdschlüssels fehlgeschlagen
+Select a referenced table	Referenzierte Tabelle auswählen
+Select the same number of source and referenced columns	Gleich viele Quell- und Referenzspalten auswählen

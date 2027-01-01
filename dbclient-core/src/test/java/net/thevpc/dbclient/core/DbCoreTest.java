@@ -1107,4 +1107,37 @@ class DbCoreTest {
             assertTrue(auto.toUpperCase().contains("IDX_INDEXED_T_A"), auto);
         }
     }
+
+    @Test
+    void createAndDropForeignKeyDdlExecute() throws Exception {
+        DbClientRegistry registry = new DbClientRegistry();
+        new CoreDbPlugin().init(new DbClientContext(registry, new DbConfig(null)));
+        DbDriverManager dm = new DbDriverManager(registry);
+        DbConnectionInfo info = new DbConnectionInfo("hfk", "H2 FK", "h2",
+                "jdbc:h2:mem:dbclient_fk_ddl;DB_CLOSE_DELAY=-1", "sa", "", true, false, "blue");
+        try (JdbcSession session = JdbcSession.open(info, dm)) {
+            var setup = session.executeScript("""
+                    create table fk_parent(id int primary key, code varchar(20) unique);
+                    create table fk_child(id int primary key, parent_id int, parent_code varchar(20));
+                    """, 10, 10);
+            assertTrue(setup.success(), setup::error);
+            TableInfo parent = session.tables().stream().filter(t -> t.name().equalsIgnoreCase("FK_PARENT")).findFirst().orElseThrow();
+            TableInfo child = session.tables().stream().filter(t -> t.name().equalsIgnoreCase("FK_CHILD")).findFirst().orElseThrow();
+            String create = net.thevpc.dbclient.core.sql.SchemaDdlGenerator.createForeignKeySql(
+                    session, child, "fk_child_parent", List.of("PARENT_ID"), parent, List.of("ID"), "CASCADE", "NO ACTION");
+            assertTrue(create.contains("FOREIGN KEY"), create);
+            assertTrue(create.contains("ON DELETE CASCADE"), create);
+            var r = session.executeScript(create, 10, 10);
+            assertTrue(r.success(), r::error);
+            var fks = session.foreignKeys(child);
+            assertTrue(fks.stream().anyMatch(f -> f.name().equalsIgnoreCase("fk_child_parent")
+                    && f.refTable().equalsIgnoreCase("FK_PARENT")
+                    && f.deleteRule().equalsIgnoreCase("CASCADE")), fks::toString);
+            String drop = net.thevpc.dbclient.core.sql.SchemaDdlGenerator.dropForeignKeySql(session, child, "fk_child_parent");
+            assertTrue(drop.toUpperCase().contains("DROP CONSTRAINT"));
+            var d = session.executeScript(drop, 10, 10);
+            assertTrue(d.success(), d::error);
+            assertFalse(session.foreignKeys(child).stream().anyMatch(f -> f.name().equalsIgnoreCase("fk_child_parent")));
+        }
+    }
 }

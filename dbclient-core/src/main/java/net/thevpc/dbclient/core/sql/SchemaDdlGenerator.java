@@ -238,6 +238,52 @@ public final class SchemaDdlGenerator {
         return "DROP INDEX " + qualified + ";\n";
     }
 
+
+    public static String createForeignKeySql(JdbcSession session, TableInfo table, String constraintName,
+                                             List<String> columns, TableInfo refTable, List<String> refColumns,
+                                             String onDelete, String onUpdate) {
+        if (columns == null || columns.isEmpty() || refColumns == null || refColumns.isEmpty()) {
+            throw new net.thevpc.dbclient.core.DbClientException("Source and referenced columns are required");
+        }
+        if (columns.size() != refColumns.size()) {
+            throw new net.thevpc.dbclient.core.DbClientException("Source and referenced column counts must match");
+        }
+        String qualified = (table.schema() == null || table.schema().isBlank() ? ""
+                : session.quoteIdentifier(table.schema()) + ".")
+                + session.quoteIdentifier(table.name());
+        String refQualified = (refTable.schema() == null || refTable.schema().isBlank() ? ""
+                : session.quoteIdentifier(refTable.schema()) + ".")
+                + session.quoteIdentifier(refTable.name());
+        String name = constraintName == null || constraintName.isBlank()
+                ? "fk_" + table.name() + "_" + refTable.name() : constraintName.trim();
+        StringBuilder sb = new StringBuilder("ALTER TABLE ").append(qualified)
+                .append(" ADD CONSTRAINT ").append(session.quoteIdentifier(name))
+                .append(" FOREIGN KEY (")
+                .append(columns.stream().map(session::quoteIdentifier).reduce((a, b) -> a + ", " + b).orElse(""))
+                .append(") REFERENCES ").append(refQualified).append(" (")
+                .append(refColumns.stream().map(session::quoteIdentifier).reduce((a, b) -> a + ", " + b).orElse(""))
+                .append(")");
+        if (onDelete != null && !onDelete.isBlank() && !onDelete.equalsIgnoreCase("NO ACTION")) {
+            sb.append(" ON DELETE ").append(onDelete.trim().toUpperCase(Locale.ROOT));
+        }
+        if (onUpdate != null && !onUpdate.isBlank() && !onUpdate.equalsIgnoreCase("NO ACTION")) {
+            sb.append(" ON UPDATE ").append(onUpdate.trim().toUpperCase(Locale.ROOT));
+        }
+        return sb.append(";\n").toString();
+    }
+
+    public static String dropForeignKeySql(JdbcSession session, TableInfo table, String constraintName) {
+        String qualified = (table.schema() == null || table.schema().isBlank() ? ""
+                : session.quoteIdentifier(table.schema()) + ".")
+                + session.quoteIdentifier(table.name());
+        String dialect = session.dialect() == null ? "" : session.dialect().id();
+        String name = session.quoteIdentifier(constraintName);
+        if (dialect.equals("mysql") || dialect.equals("mariadb")) {
+            return "ALTER TABLE " + qualified + " DROP FOREIGN KEY " + name + ";\n";
+        }
+        return "ALTER TABLE " + qualified + " DROP CONSTRAINT " + name + ";\n";
+    }
+
     public static String dropObjectSql(JdbcSession session, String kind, String schema, String name) {
         String qualified = (schema == null || schema.isBlank() ? "" : session.quoteIdentifier(schema) + ".")
                 + session.quoteIdentifier(name);

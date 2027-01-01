@@ -430,3 +430,18 @@ Drop index failed	Échec de la suppression de l’index
 Drop index	Supprimer l’index
 Filter by this value	Filtrer sur cette valeur
 Filter excluding this value	Filtrer en excluant cette valeur
+Create Foreign Key	Créer une clé étrangère
+New Foreign Key…	Nouvelle clé étrangère…
+Drop Foreign Key…	Supprimer la clé étrangère…
+Constraint name	Nom de la contrainte
+Referenced table	Table référencée
+Referenced columns	Colonnes référencées
+Source columns	Colonnes sources
+On delete	À la suppression
+On update	À la mise à jour
+Foreign key created	Clé étrangère créée
+Foreign key dropped	Clé étrangère supprimée
+Drop foreign key	Supprimer la clé étrangère
+Drop foreign key failed	Échec de la suppression de la clé étrangère
+Select a referenced table	Sélectionnez une table référencée
+Select the same number of source and referenced columns	Sélectionnez le même nombre de colonnes sources et référencées

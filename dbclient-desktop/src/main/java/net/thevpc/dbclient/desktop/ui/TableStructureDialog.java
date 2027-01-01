@@ -77,10 +77,11 @@ public final class TableStructureDialog extends JDialog {
                 new String[]{"Name", "Unique", "Type", "Columns"},
                 new int[]{200, 60, 90, 420});
         tabs.addTab(DbI18n.tr("Indexes"), indexesTable);
-        tabs.addTab(DbI18n.tr("Foreign Keys"), structureTable(
+        JTable foreignKeysTable = structureTable(
                 new ForeignKeyTableModel(foreignKeys),
                 new String[]{"Name", "Columns", "References", "Update", "Delete"},
-                new int[]{180, 180, 220, 100, 100}));
+                new int[]{180, 180, 220, 100, 100});
+        tabs.addTab(DbI18n.tr("Foreign Keys"), foreignKeysTable);
         tabs.addTab(DbI18n.tr("Triggers"), structureTable(
                 new TriggerTableModel(triggers),
                 new String[]{"Name", "Schema", "Table", "Event"},
@@ -135,6 +136,33 @@ public final class TableStructureDialog extends JDialog {
                     new TableStructureDialog(owner, shell, session, table).setVisible(true);
                 } catch (RuntimeException ex) {
                     shell.showError(DbI18n.tr("Drop index failed"), ex.getMessage(), ex);
+                }
+            }));
+            left.add(DbUi.smallButton("New Foreign Key…", DbIcons.Kind.PLUS, "Create a foreign key", () ->
+                    new CreateForeignKeyDialog(shell instanceof java.awt.Window w ? w : javax.swing.SwingUtilities.getWindowAncestor(this),
+                            shell, session, table).setVisible(true)));
+            left.add(DbUi.smallButton("Drop Foreign Key…", DbIcons.Kind.DELETE, "Drop selected foreign key", () -> {
+                int row = foreignKeysTable.getSelectedRow();
+                if (row < 0) {
+                    return;
+                }
+                ForeignKeyInfo fk = foreignKeys.get(foreignKeysTable.convertRowIndexToModel(row));
+                if (!DbUi.confirm(this, DbI18n.tr("Drop Foreign Key…"),
+                        DbI18n.tr("Drop foreign key") + " '" + fk.name() + "'?")) {
+                    return;
+                }
+                String sql = SchemaDdlGenerator.dropForeignKeySql(session, table, fk.name());
+                try {
+                    var batch = session.executeScript(sql, 10, shell.config().queryTimeoutSeconds());
+                    if (!batch.success()) {
+                        throw new IllegalStateException(batch.error());
+                    }
+                    shell.status(DbI18n.tr("Foreign key dropped") + ": " + fk.name());
+                    shell.refreshConnections();
+                    dispose();
+                    new TableStructureDialog(owner, shell, session, table).setVisible(true);
+                } catch (RuntimeException ex) {
+                    shell.showError(DbI18n.tr("Drop foreign key failed"), ex.getMessage(), ex);
                 }
             }));
         }

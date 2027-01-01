@@ -430,3 +430,18 @@ Drop index failed	فشل حذف الفهرس
 Drop index	حذف الفهرس
 Filter by this value	تصفية بهذه القيمة
 Filter excluding this value	تصفية مع استثناء هذه القيمة
+Create Foreign Key	إنشاء مفتاح أجنبي
+New Foreign Key…	مفتاح أجنبي جديد…
+Drop Foreign Key…	حذف المفتاح الأجنبي…
+Constraint name	اسم القيد
+Referenced table	الجدول المرجعي
+Referenced columns	الأعمدة المرجعية
+Source columns	أعمدة المصدر
+On delete	عند الحذف
+On update	عند التحديث
+Foreign key created	تم إنشاء المفتاح الأجنبي
+Foreign key dropped	تم حذف المفتاح الأجنبي
+Drop foreign key	حذف المفتاح الأجنبي
+Drop foreign key failed	فشل حذف المفتاح الأجنبي
+Select a referenced table	اختر جدولاً مرجعياً
+Select the same number of source and referenced columns	اختر نفس عدد أعمدة المصدر والمرجع

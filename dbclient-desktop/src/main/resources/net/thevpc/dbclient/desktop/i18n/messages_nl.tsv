@@ -430,3 +430,18 @@ Drop index failed	Index verwijderen mislukt
 Drop index	Index verwijderen
 Filter by this value	Filteren op deze waarde
 Filter excluding this value	Deze waarde uitsluiten
+Create Foreign Key	Vreemde sleutel maken
+New Foreign Key…	Nieuwe vreemde sleutel…
+Drop Foreign Key…	Vreemde sleutel verwijderen…
+Constraint name	Beperkingsnaam
+Referenced table	Verwezen tabel
+Referenced columns	Verwezen kolommen
+Source columns	Bronkolommen
+On delete	Bij verwijderen
+On update	Bij bijwerken
+Foreign key created	Vreemde sleutel gemaakt
+Foreign key dropped	Vreemde sleutel verwijderd
+Drop foreign key	Vreemde sleutel verwijderen
+Drop foreign key failed	Vreemde sleutel verwijderen mislukt
+Select a referenced table	Selecteer een verwezen tabel
+Select the same number of source and referenced columns	Selecteer evenveel bron- en verwezen kolommen

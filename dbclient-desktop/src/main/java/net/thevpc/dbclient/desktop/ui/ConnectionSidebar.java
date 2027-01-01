@@ -645,6 +645,11 @@ public final class ConnectionSidebar extends JPanel {
                     new CreateIndexDialog(frame, frame, session, tableNode.table).setVisible(true);
                 }
             });
+            addMenuItem(menu, "Create foreign key…", DbIcons.Kind.KEY, () -> {
+                if (session != null) {
+                    new CreateForeignKeyDialog(frame, frame, session, tableNode.table).setVisible(true);
+                }
+            });
             addMenuItem(menu, "Compare with…", DbIcons.Kind.ROWS, () -> {
                 if (session != null) {
                     new TableCompareDialog(frame, frame, session, tableNode.table).setVisible(true);

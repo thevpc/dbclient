@@ -99,3 +99,4 @@ Legend: `[ ]` pending, `[~]` partial, `[x]` done.
 - [x] Query history copy SQL and delete individual entries
 - [x] Create/drop index dialog and index DDL generation
 - [x] Filter result rows by or excluding the selected cell value
+- [x] Create/drop foreign key dialog and foreign-key DDL generation
