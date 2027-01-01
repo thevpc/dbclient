@@ -628,6 +628,8 @@ public final class ResultTablePanel extends JPanel {
         copyCell.addActionListener(ev -> copyCell());
         JMenuItem copyHeaders = new JMenuItem(DbI18n.tr("Copy with headers"));
         copyHeaders.addActionListener(ev -> copyWithHeaders());
+        JMenuItem copyCsv = new JMenuItem(DbI18n.tr("Copy as CSV"));
+        copyCsv.addActionListener(ev -> copyAsCsv());
         JMenuItem export = new JMenuItem(DbI18n.tr("Export selected rows…"));
         export.addActionListener(ev -> exportSelected());
         JMenuItem filterBy = new JMenuItem(DbI18n.tr("Filter by this value"));
@@ -668,6 +670,7 @@ public final class ResultTablePanel extends JPanel {
         menu.add(copyCell);
         menu.add(copy);
         menu.add(copyHeaders);
+        menu.add(copyCsv);
         menu.addSeparator();
         menu.add(details);
         menu.add(editRow);
@@ -940,6 +943,50 @@ public final class ResultTablePanel extends JPanel {
     private void copyWithHeaders() {
         copyText(selectedTsv(true));
         shell.status("Copied rows with headers");
+    }
+
+    private void copyAsCsv() {
+        int[] viewRows = table.getSelectedRows();
+        int[] viewCols = table.getSelectedColumns();
+        if (viewRows.length == 0) {
+            viewRows = new int[table.getRowCount()];
+            for (int i = 0; i < viewRows.length; i++) {
+                viewRows[i] = i;
+            }
+        }
+        if (viewCols.length == 0) {
+            viewCols = new int[table.getColumnCount()];
+            for (int i = 0; i < viewCols.length; i++) {
+                viewCols[i] = i;
+            }
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < viewCols.length; i++) {
+            if (i > 0) {
+                sb.append(',');
+            }
+            sb.append(csvCell(table.getColumnName(viewCols[i])));
+        }
+        sb.append('\n');
+        for (int r : viewRows) {
+            for (int i = 0; i < viewCols.length; i++) {
+                if (i > 0) {
+                    sb.append(',');
+                }
+                sb.append(csvCell(valueText(table.getValueAt(r, viewCols[i]))));
+            }
+            sb.append('\n');
+        }
+        copyText(sb.toString());
+        shell.status("Copied " + viewRows.length + " row(s) as CSV");
+    }
+
+    private static String csvCell(String text) {
+        String s = text == null ? "" : text;
+        if (s.contains(",") || s.contains("\"") || s.contains("\n") || s.contains("\r")) {
+            return "\"" + s.replace("\"", "\"\"") + "\"";
+        }
+        return s;
     }
 
     private static void copyText(String text) {

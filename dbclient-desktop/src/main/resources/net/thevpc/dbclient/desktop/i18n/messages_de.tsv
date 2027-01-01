@@ -540,3 +540,4 @@ Export history failed	Export des Verlaufs fehlgeschlagen
 Duplicate connection	Verbindung duplizieren
 Row filter (WHERE)	Zeilenfilter (WHERE)
 optional SQL WHERE condition	optionale SQL-WHERE-Bedingung
+Copy as CSV	Als CSV kopieren

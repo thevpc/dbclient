@@ -117,3 +117,4 @@ Legend: `[ ]` pending, `[~]` partial, `[x]` done.
 - [x] Query history export through result exporters (selected columns/formats/encoding)
 - [x] Duplicate saved connection (copies all settings, secrets and group)
 - [x] Copy table with optional WHERE row filter
+- [x] Copy selected/all result rows as CSV
