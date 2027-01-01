@@ -371,3 +371,5 @@ unchanged	unverändert
 Select a target connection and table	Zielverbindung und -tabelle auswählen
 Select the target table to compare with 	Zieltabelle zum Vergleich auswählen mit 
 Cannot connect: 	Verbindung nicht möglich: 
+Export schema DDL…	Schema-DDL exportieren…
+Export schema DDL	Schema-DDL exportieren

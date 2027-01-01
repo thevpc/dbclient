@@ -881,4 +881,32 @@ class DbCoreTest {
             assertEquals("Grace", q.lastResult().value(2, 1));
         }
     }
+
+    @Test
+    void schemaDdlExportsTablesViewsAndSequences() throws Exception {
+        DbClientRegistry registry = new DbClientRegistry();
+        new CoreDbPlugin().init(new DbClientContext(registry, new DbConfig(null)));
+        DbDriverManager dm = new DbDriverManager(registry);
+        DbConnectionInfo info = new DbConnectionInfo("hschema", "H2 Schema DDL", "h2",
+                "jdbc:h2:mem:dbclient_schema_ddl;DB_CLOSE_DELAY=-1", "sa", "", true, false, "blue");
+        try (JdbcSession session = JdbcSession.open(info, dm)) {
+            var setup = session.executeScript("""
+                    create table product(id int primary key, name varchar(40));
+                    create view product_names as select name from product;
+                    create sequence product_seq start with 10;
+                    create index idx_product_name on product(name);
+                    """, 10, 10);
+            assertTrue(setup.success(), setup::error);
+            String ddl = net.thevpc.dbclient.core.sql.SchemaDdlGenerator.generateSchemaDdl(session, "PUBLIC");
+            assertTrue(ddl.contains("CREATE TABLE"), ddl);
+            assertTrue(ddl.contains("CREATE VIEW"), ddl);
+            assertTrue(ddl.contains("CREATE SEQUENCE"), ddl);
+            assertTrue(ddl.contains("CREATE INDEX"), ddl);
+            assertTrue(ddl.contains("PRODUCT"), ddl);
+            int tablePos = ddl.indexOf("CREATE TABLE");
+            int viewPos = ddl.indexOf("CREATE VIEW");
+            assertTrue(tablePos >= 0 && viewPos > tablePos, "tables before views");
+            assertTrue(ddl.contains("-- dbclient schema DDL (PUBLIC)"));
+        }
+    }
 }

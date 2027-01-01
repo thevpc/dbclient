@@ -145,6 +145,64 @@ public final class SchemaDdlGenerator {
         return "CREATE SEQUENCE " + qualified + ";\n";
     }
 
+
+    /**
+     * Generates a complete DDL script for all tables, views, sequences, routines and triggers
+     * exposed by the session, optionally restricted to one schema. Object creation order is
+     * deterministic: tables first, then sequences, views, routines and triggers.
+     */
+    public static String generateSchemaDdl(JdbcSession session) {
+        return generateSchemaDdl(session, null);
+    }
+
+    public static String generateSchemaDdl(JdbcSession session, String schema) {
+        StringBuilder sb = new StringBuilder();
+        String label = schema == null || schema.isBlank() ? "all schemas" : schema;
+        sb.append("-- dbclient schema DDL (").append(label).append(")\n");
+        List<TableInfo> tables = session.tables();
+        boolean narrow = schema != null && !schema.isBlank();
+        List<TableInfo> ordered = new ArrayList<>();
+        for (TableInfo t : tables) {
+            if (!t.view() && (!narrow || matchesSchema(t.schema(), schema))) {
+                ordered.add(t);
+            }
+        }
+        for (TableInfo t : tables) {
+            if (t.view() && (!narrow || matchesSchema(t.schema(), schema))) {
+                ordered.add(t);
+            }
+        }
+        for (TableInfo t : ordered) {
+            sb.append('\n').append(t.view() ? generateViewDdl(session, t) : generateTableDdl(session, t));
+        }
+        for (SequenceInfo seq : session.sequences()) {
+            if (!narrow || matchesSchema(seq.schema(), schema)) {
+                sb.append('\n').append(generateSequenceDdl(session, seq));
+            }
+        }
+        for (RoutineInfo routine : session.routines()) {
+            if (!narrow || matchesSchema(routine.schema(), schema)) {
+                String ddl = generateRoutineDdl(session, routine);
+                if (!ddl.startsWith("--") || ddl.contains("CREATE")) {
+                    sb.append('\n').append(ddl);
+                }
+            }
+        }
+        for (TriggerInfo trigger : session.triggers()) {
+            if (!narrow || matchesSchema(trigger.schema(), schema)) {
+                String ddl = generateTriggerDdl(session, trigger);
+                if (!ddl.startsWith("--")) {
+                    sb.append('\n').append(ddl);
+                }
+            }
+        }
+        return sb.toString();
+    }
+
+    private static boolean matchesSchema(String value, String schema) {
+        return value != null && value.equalsIgnoreCase(schema);
+    }
+
     public static String dropObjectSql(JdbcSession session, String kind, String schema, String name) {
         String qualified = (schema == null || schema.isBlank() ? "" : session.quoteIdentifier(schema) + ".")
                 + session.quoteIdentifier(name);

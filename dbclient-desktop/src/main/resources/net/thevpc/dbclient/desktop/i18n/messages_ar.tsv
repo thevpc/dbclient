@@ -371,3 +371,5 @@ unchanged	غير متغيرة
 Select a target connection and table	اختر الاتصال والجدول الهدفين
 Select the target table to compare with 	اختر الجدول الهدف للمقارنة مع 
 Cannot connect: 	تعذر الاتصال: 
+Export schema DDL…	تصدير DDL للمخطط…
+Export schema DDL	تصدير DDL للمخطط

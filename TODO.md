@@ -89,3 +89,4 @@ Legend: `[ ]` pending, `[~]` partial, `[x]` done.
 - [x] Export encoding option (CSV/TSV/JSON/XML/TSON/SQL) with UI selector
 - [x] Table data comparison across tables/connections (added/removed/changed diff result)
 - [x] JSON/TSON import preview and column mapping
+- [x] Export full schema DDL script (tables, views, sequences, routines, triggers)

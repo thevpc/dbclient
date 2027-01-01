@@ -40,6 +40,7 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -595,6 +596,7 @@ public final class ConnectionSidebar extends JPanel {
                         new DumpRestoreDialog(frame, s).setVisible(true);
                     }
                 });
+                addMenuItem(menu, "Export schema DDL…", DbIcons.Kind.FILE, () -> exportSchemaDdl(info));
                 addMenuItem(menu, "Refresh schema", DbIcons.Kind.REFRESH, this::refresh);
             }
             menu.addSeparator();
@@ -687,6 +689,46 @@ public final class ConnectionSidebar extends JPanel {
             return;
         }
         new DdlViewerDialog(frame, frame, session, title, ddl).setVisible(true);
+    }
+
+
+    private void exportSchemaDdl(DbConnectionInfo info) {
+        JdbcSession session = frame.sessions().get(info.id());
+        if (session == null) {
+            frame.showInfo("Export schema DDL", "Connect first.");
+            return;
+        }
+        javax.swing.JFileChooser chooser = new javax.swing.JFileChooser(frame.config().lastDirectory());
+        chooser.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("SQL files (*.sql)", "sql"));
+        chooser.setSelectedFile(new java.io.File("schema-" + info.id() + ".sql"));
+        if (chooser.showSaveDialog(frame) != javax.swing.JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+        Path target = chooser.getSelectedFile().toPath();
+        if (!target.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".sql")) {
+            target = target.resolveSibling(target.getFileName() + ".sql");
+        }
+        final Path finalTarget = target;
+        new SwingWorker<java.nio.file.Path, Void>() {
+            @Override
+            protected java.nio.file.Path doInBackground() throws Exception {
+                String ddl = net.thevpc.dbclient.core.sql.SchemaDdlGenerator.generateSchemaDdl(session);
+                java.nio.file.Files.writeString(finalTarget, ddl, java.nio.charset.StandardCharsets.UTF_8);
+                return finalTarget;
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    java.nio.file.Path p = get();
+                    frame.config().lastDirectory(p.toAbsolutePath().getParent().toString());
+                    frame.status("Exported schema DDL to " + p);
+                } catch (Exception e) {
+                    Throwable cause = e.getCause() == null ? e : e.getCause();
+                    frame.showError("Export schema DDL failed", cause.getMessage(), cause);
+                }
+            }
+        }.execute();
     }
 
     private static void addMenuItem(JPopupMenu menu, String label, DbIcons.Kind icon, Runnable action) {
